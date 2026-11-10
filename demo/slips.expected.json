@@ -1,0 +1,178 @@
+[
+  {
+    "file": "bank-01.jpg",
+    "source": "bank",
+    "date": "2026-10-02",
+    "amount": 45,
+    "payee": "ร้านกาแฟสายหมอก",
+    "note": "อเมริกาโน่เย็น",
+    "category": "กาแฟ",
+    "type": "expense",
+    "reference": "02610020815DEMO10000"
+  },
+  {
+    "file": "bank-02.jpg",
+    "source": "bank",
+    "date": "2026-10-04",
+    "amount": 60,
+    "payee": "ข้าวมันไก่ป้าศรี",
+    "note": "ข้าวกลางวัน",
+    "category": "อาหารและเครื่องดื่ม",
+    "type": "expense",
+    "reference": "02610041240DEMO17919"
+  },
+  {
+    "file": "bank-03.jpg",
+    "source": "bank",
+    "date": "2026-10-07",
+    "amount": 899,
+    "payee": "หมูกระทะริมทาง",
+    "note": "เลี้ยงเพื่อน",
+    "category": "ชาบู-ปิ้งย่าง",
+    "type": "expense",
+    "reference": "02610071805DEMO25838"
+  },
+  {
+    "file": "bank-04.jpg",
+    "source": "bank",
+    "date": "2026-10-10",
+    "amount": 1000,
+    "payee": "สถานีบริการน้ำมัน ตัวอย่าง",
+    "note": "เติมน้ำมัน",
+    "category": "น้ำมันรถ",
+    "type": "expense",
+    "reference": "02610100730DEMO33757"
+  },
+  {
+    "file": "bank-05.jpg",
+    "source": "bank",
+    "date": "2026-10-12",
+    "amount": 500,
+    "payee": "TrueMoney Wallet",
+    "note": "เติมเงิน",
+    "category": "โอนบัญชีตัวเอง",
+    "type": "transfer",
+    "reference": "02610122010DEMO41676"
+  },
+  {
+    "file": "bank-06.jpg",
+    "source": "bank",
+    "date": "2026-10-15",
+    "amount": 120,
+    "payee": "ร้านยาสุขใจ",
+    "note": "ค่ายา",
+    "category": "สุขภาพ",
+    "type": "expense",
+    "reference": "02610151645DEMO49595"
+  },
+  {
+    "file": "bank-07.jpg",
+    "source": "bank",
+    "date": "2026-10-21",
+    "amount": 250,
+    "payee": "คิวรถตู้หมอชิต",
+    "note": "รถตู้ไปบ้าน",
+    "category": "เดินทาง",
+    "type": "expense",
+    "reference": "02610210650DEMO57514"
+  },
+  {
+    "file": "bank-08.jpg",
+    "source": "bank",
+    "date": "2026-11-03",
+    "amount": 55,
+    "payee": "ร้านกาแฟสายหมอก",
+    "note": "ลาเต้",
+    "category": "กาแฟ",
+    "type": "expense",
+    "reference": "02611030820DEMO65433"
+  },
+  {
+    "file": "bank-09.jpg",
+    "source": "bank",
+    "date": "2026-11-05",
+    "amount": 1250,
+    "payee": "โฮมโปร สาขาตัวอย่าง",
+    "note": "หลอดไฟ",
+    "category": "ของใช้ในบ้าน",
+    "type": "expense",
+    "reference": "02611051900DEMO73352"
+  },
+  {
+    "file": "bank-10.jpg",
+    "source": "bank",
+    "date": "2026-11-08",
+    "amount": 75,
+    "payee": "ข้าวมันไก่ป้าศรี",
+    "note": "ข้าว",
+    "category": "อาหารและเครื่องดื่ม",
+    "type": "expense",
+    "reference": "02611081215DEMO81271"
+  },
+  {
+    "file": "wallet-01.png",
+    "source": "wallet",
+    "date": "2026-10-03",
+    "amount": 58,
+    "payee": "ร้านน้ำปั่นหน้าตลาด",
+    "note": "อาหาร เครื่องดื่ม",
+    "category": "อาหารและเครื่องดื่ม",
+    "type": "expense",
+    "reference": "e413c35c59df847794c1c05789ab5d00"
+  },
+  {
+    "file": "wallet-02.png",
+    "source": "wallet",
+    "date": "2026-10-09",
+    "amount": 189,
+    "payee": "มินิมาร์ทตัวอย่าง",
+    "note": "ซื้อของ",
+    "category": "ช้อปปิ้ง",
+    "type": "expense",
+    "reference": "b152db3953d8afce7669f9ecdc499e3c"
+  },
+  {
+    "file": "wallet-03.png",
+    "source": "wallet",
+    "date": "2026-10-18",
+    "amount": 65,
+    "payee": "โจ๊กหมูเจ้าเก่า",
+    "note": "อาหาร เครื่องดื่ม",
+    "category": "อาหารและเครื่องดื่ม",
+    "type": "expense",
+    "reference": "9e81e4064cd1bb0549f121711ee6ce68"
+  },
+  {
+    "file": "wallet-04.png",
+    "source": "wallet",
+    "date": "2026-10-26",
+    "amount": 42,
+    "payee": "ร้านกาแฟริมคลอง",
+    "note": "กาแฟ",
+    "category": "กาแฟ",
+    "type": "expense",
+    "reference": "6ab1fce345ead65c2c8959165183ff93"
+  },
+  {
+    "file": "wallet-05.png",
+    "source": "wallet",
+    "date": "2026-11-02",
+    "amount": 95,
+    "payee": "ร้านซาลาเปาร้อน",
+    "note": "อาหาร เครื่องดื่ม",
+    "category": "อาหารและเครื่องดื่ม",
+    "type": "expense",
+    "reference": "37f004c04fe3f1a30f2082aca31030cf"
+  },
+  {
+    "file": "wallet-06.png",
+    "source": "wallet",
+    "date": "2026-11-07",
+    "amount": 230,
+    "payee": "มินิมาร์ทตัวอย่าง",
+    "note": "ซื้อของ",
+    "category": "ช้อปปิ้ง",
+    "type": "expense",
+    "reference": "142f1dad38ed1cfad2b8ba31e6be60fa"
+  }
+]

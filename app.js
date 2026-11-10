@@ -1,0 +1,283 @@
+const $ = id => document.getElementById(id);
+const money = n => '฿' + Number(n || 0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dateText = d => d ? new Date(`${d}T12:00:00`).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}) : 'ไม่ทราบวันที่';
+const escapeHtml = x => String(x ?? '').replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let items = [], settings = { budgets: {}, categoryRules: [] }, page = 'dashboard', currentId = null, toastTimer, drilldown = null;
+let categoryWasEdited = false, suggestedRuleId = null;
+const pieSlices = { expense: [], income: [] };
+const categories = ['อาหารและเครื่องดื่ม','กาแฟ','ชาบู-ปิ้งย่าง','7-eleven','ของใช้ในบ้าน','เดินทาง','น้ำมันรถ','ช้อปปิ้ง','สุขภาพ','ที่พักและบิล','การศึกษา','เงินเดือน','อื่น ๆ'];
+
+function toast(message) { const el=$('toast'); el.textContent=message; el.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.hidden=true,4500); }
+async function api(url,options) { const r=await fetch(url,options); const data=await r.json(); if(!r.ok) throw new Error(data.error||'เกิดข้อผิดพลาด'); return data; }
+async function load() {
+  [items, settings] = await Promise.all([api('/api/items'), api('/api/settings')]);
+  updateMonthOptions(); updateCategoryOptions(); render();
+}
+function monthText(month) { return new Date(month+'-01T12:00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'}); }
+function currentMonth() { return Finance.bangkokToday().slice(0,7); }
+function updateMonthOptions() {
+  const select=$('monthFilter'), old=select.value;
+  const months=[...new Set([currentMonth(), Finance.previousMonth(currentMonth()),
+    ...items.map(x=>x.date?.slice(0,7)), ...Object.keys(settings.budgets)])].filter(Finance.validMonth).sort().reverse();
+  select.innerHTML='<option value="all">ทุกช่วงเวลา</option>'+months.map(m=>`<option value="${m}">${monthText(m)}</option>`).join('');
+  select.value=months.includes(old)?old:'all';
+}
+function updateCategoryOptions() {
+  const names=[...new Set([...categories,...items.map(x=>x.category),...settings.categoryRules.map(x=>x.category),
+    ...Object.values(settings.budgets).flatMap(x=>Object.keys(x))])].filter(Boolean);
+  $('categories').innerHTML=names.map(name=>`<option value="${escapeHtml(name)}"></option>`).join('');
+  $('manageRulesBtn').textContent=`หมวดที่แอปจำ (${settings.categoryRules.length})`;
+}
+function filtered() { const month=$('monthFilter').value; return month==='all'?items.slice():Finance.monthRows(items,month); }
+function row(x) { const label=x.payee||x.note||({income:'รายรับ',expense:'รายจ่าย',transfer:'โอนบัญชีตัวเอง'}[x.type]); return `<div class="row" data-id="${x.id}"><div class="row-icon ${x.type}">${x.type==='income'?'↙':x.type==='transfer'?'⇄':'↗'}</div><div class="row-main"><strong>${escapeHtml(label)}${x.needsReview?'<span class="badge">ตรวจสอบ</span>':''}</strong><small>${escapeHtml(x.category||'อื่น ๆ')} · ${escapeHtml(x.originalName||'เพิ่มเอง')}</small></div><div class="row-date">${dateText(x.date)}</div><div class="row-amount ${x.type}">${x.type==='expense'?'−':x.type==='income'?'+':''}${money(x.amount)}</div></div>`; }
+function transactionRows(rows=filtered()) {
+  const type=$('typeFilter').value;
+  return rows.filter(x=>(type==='all'||x.type===type)&&(!drilldown?.category||(x.category||'อื่น ๆ')===drilldown.category)&&(!drilldown?.date||x.date===drilldown.date)&&(!drilldown?.dayLimit||Number(x.date?.slice(8))<=drilldown.dayLimit));
+}
+function render() {
+  const rows=filtered().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.importedAt||'').localeCompare(a.importedAt||''));
+  const income=rows.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0);
+  const expense=rows.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0);
+  $('netAmount').textContent=money(income-expense);
+  $('incomeAmount').textContent=money(income);
+  $('expenseAmount').textContent=money(expense);
+  $('transactionCount').textContent=`${rows.length} รายการ`;
+  $('recentList').innerHTML=rows.length?rows.slice(0,5).map(row).join(''):empty('ยังไม่มีรายการ ลากรูปสลิปเข้ามาได้เลย');
+  const list=transactionRows(rows);
+  $('transactionList').innerHTML=list.length?list.map(row).join(''):empty('ไม่พบรายการในช่วงที่เลือก');
+  $('listCount').textContent=`${list.length} รายการ`;
+  renderDrilldown(list);
+  renderCategories(rows); renderTrend(rows); renderPies(rows); renderReviewBanner(rows);
+  renderBudgets(); renderComparison();
+}
+function renderDrilldown(list) {
+  const bar=$('drilldownBar');
+  bar.hidden=!drilldown;
+  if(!drilldown)return;
+  $('drilldownTitle').textContent=drilldown.category?`หมวดหมู่: ${drilldown.category}`:`วันที่ ${dateText(drilldown.date)}`;
+  if(drilldown.category){
+    const total=list.reduce((s,x)=>s+Number(x.amount||0),0);
+    $('drilldownSummary').textContent=`${list.length} รายการ · ยอดรวม ${money(total)}${drilldown.dayLimit?` · วันที่ 1–${drilldown.dayLimit}`:''}`;
+  }else{
+    const income=list.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0);
+    const expense=list.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0);
+    $('drilldownSummary').textContent=`${list.length} รายการ · รายรับ ${money(income)} · รายจ่าย ${money(expense)} (ไม่รวมเงินโอนบัญชีตัวเอง)`;
+  }
+}
+function openDrilldown(filter) {
+  if(filter.month){ $('monthFilter').value=filter.month; }
+  drilldown=filter;
+  $('typeFilter').value=filter.type||'all';
+  showPage('transactions');
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function showAllTransactions() {
+  drilldown=null;
+  $('typeFilter').value='all';
+  showPage('transactions');
+  render();
+}
+function empty(t){return `<div class="empty"><span class="empty-icon">◫</span>${t}</div>`;}
+function renderReviewBanner(rows){const count=rows.filter(x=>x.needsReview).length;const banner=$('reviewBanner');banner.hidden=!count;if(count)banner.innerHTML=`<strong>มี ${count} รายการรอตรวจสอบ</strong><span>ยอดใน Dashboard รวมรายการเหล่านี้อยู่ กรุณาตรวจวันที่และจำนวนเงินก่อนใช้อ้างอิง</span><button id="reviewLink">ดูรายการ →</button>`;const link=$('reviewLink');if(link)link.onclick=showAllTransactions;}
+function renderCategories(rows){const sums=Object.create(null); for(const x of rows) if(x.type==='expense'&&x.amount) sums[x.category||'อื่น ๆ']=(sums[x.category||'อื่น ๆ']||0)+Number(x.amount); const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,6); const max=sorted[0]?.[1]||1; $('categoryChart').innerHTML=sorted.length?sorted.map(([name,value],i)=>`<button type="button" class="cat-row category-link" data-category="${escapeHtml(name)}" data-type="expense" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><div class="cat-top"><span>${escapeHtml(name)}</span><strong>${money(value)}</strong></div><div class="track"><div class="fill" style="width:${value/max*100}%;background:${['#42b17f','#7bc3a0','#add5b5','#d3dcad','#e2cfaf','#c8d9d0'][i]}"></div></div></button>`).join(''):empty('ยังไม่มีรายจ่าย');}
+function budgetMonth() { return $('monthFilter').value==='all'?currentMonth():$('monthFilter').value; }
+function budgetPercent(percent) { return (Math.floor(percent*10)/10).toLocaleString('th-TH',{maximumFractionDigits:1}); }
+function renderBudgets() {
+  const month=budgetMonth(), rows=Finance.monthRows(items,month);
+  const budgets=settings.budgets[month]||{}, statuses=Finance.budgetStatuses(rows,budgets);
+  $('budgetSubtitle').textContent=monthText(month)+($('monthFilter').value==='all'?' · เดือนปัจจุบัน':'');
+  $('editBudgetBtn').textContent=statuses.length?'แก้ไขงบ':'ตั้งงบ';
+  const alerts=statuses.filter(x=>x.status!=='normal');
+  $('budgetAlerts').hidden=!alerts.length;
+  $('budgetAlerts').innerHTML=alerts.map(x=>`<div class="budget-alert ${x.status}">${escapeHtml(x.category)}: ${x.remaining<0?`เกินงบ ${money(-x.remaining)}`:x.remaining===0?'ใช้ครบงบแล้ว':`ใกล้ครบงบ (${budgetPercent(x.percent)}%)`}</div>`).join('');
+  if(!statuses.length){
+    $('budgetOverview').innerHTML='';
+    $('budgetList').innerHTML='<div class="feature-empty"><span class="feature-empty-icon">◷</span><strong>ให้เงินแต่ละหมวดมีขอบเขต</strong><p>ตั้งงบแล้วดูยอดที่ใช้และเงินที่เหลือได้ที่นี่</p><button class="primary" id="startBudgetBtn">＋ ตั้งงบ</button></div>';
+    $('budgetFootnote').textContent='เตือนบนหน้านี้เมื่อใช้ถึง 80% · ไม่นับเงินโอนบัญชีตัวเอง';
+    return;
+  }
+  const totalLimit=statuses.reduce((sum,x)=>sum+Math.round(x.limit*100),0)/100;
+  const totalSpent=statuses.reduce((sum,x)=>sum+Math.round(x.spent*100),0)/100;
+  $('budgetOverview').innerHTML=`<div class="budget-overview"><div><small>ใช้ในหมวดที่ตั้งงบ</small><strong>${money(totalSpent)}</strong></div><div><small>งบรวมของหมวดเหล่านี้</small><strong>${money(totalLimit)}</strong></div></div>`;
+  $('budgetList').innerHTML=statuses.map(x=>`<button type="button" class="budget-row ${x.status}" data-category="${escapeHtml(x.category)}" data-month="${month}" aria-label="ดูรายจ่ายหมวด ${escapeHtml(x.category)}"><div class="budget-row-top"><strong>${escapeHtml(x.category)}</strong><span>${budgetPercent(x.percent)}%</span></div><div class="track"><div class="fill" style="width:${Math.min(100,x.percent)}%"></div></div><div class="budget-row-bottom"><span>${money(x.spent)} / ${money(x.limit)}</span><strong>${x.remaining<0?`เกิน ${money(-x.remaining)}`:`เหลือ ${money(x.remaining)}`}</strong></div></button>`).join('');
+  const unbudgeted=Math.round((Finance.totals(rows).expense-totalSpent)*100)/100;
+  $('budgetFootnote').textContent=`${unbudgeted>0?`รายจ่ายหมวดที่ยังไม่ตั้งงบ ${money(unbudgeted)} · `:''}ไม่นับเงินโอนบัญชีตัวเอง${rows.some(x=>x.type==='expense'&&x.needsReview)?' · รวมรายการรอตรวจสอบ':''}`;
+}
+function changeText(delta) { return delta===0?'เท่าเดิม':`${delta>0?'เพิ่ม':'ลด'} ${money(Math.abs(delta))}`; }
+function renderComparison() {
+  const comparison=Finance.compareMonths(items,$('monthFilter').value);
+  $('comparisonChanges').innerHTML='';
+  $('comparisonFootnote').textContent='';
+  if(!comparison){
+    $('comparisonSubtitle').textContent='เลือกเดือนเพื่อดูว่าเงินเข้าออกเปลี่ยนไปอย่างไร';
+    $('comparisonSummary').innerHTML='<div class="feature-empty"><span class="feature-empty-icon">↗</span><strong>เห็นความเปลี่ยนแปลงทีละเดือน</strong><p>ดูยอดและหมวดที่เพิ่มหรือลด พร้อมกดดูรายการ</p><button class="secondary" id="chooseComparisonMonthBtn">ดูเดือนล่าสุดที่มีรายการ</button></div>';
+    return;
+  }
+  const {month,previousMonth,partial,dayLimit,previousDayLimit,current,previous}=comparison;
+  $('comparisonSubtitle').textContent=partial?`วันที่ 1–${dayLimit} ${monthText(month)} เทียบ 1–${previousDayLimit} ${monthText(previousMonth)}`:`${monthText(month)} เทียบ ${monthText(previousMonth)}`;
+  $('comparisonFootnote').textContent='จากรายการที่บันทึก · ไม่นับเงินโอนบัญชีตัวเอง'+(current.reviewCount+previous.reviewCount>0?' · มีรายการรอตรวจสอบในช่วงที่เทียบ':'');
+  if(comparison.future||!comparison.hasCurrent||!comparison.hasPrevious){
+    const message=comparison.future?'เดือนที่เลือกยังมาไม่ถึง':!comparison.hasCurrent?'ยังไม่มีรายรับหรือรายจ่ายในช่วงวันที่ของเดือนที่เลือก':`ยังไม่มีข้อมูลรายรับหรือรายจ่ายของ ${monthText(previousMonth)} ในช่วงที่เทียบ`;
+    $('comparisonSummary').innerHTML=`<div class="feature-empty compact"><span class="feature-empty-icon">◫</span><strong>${escapeHtml(message)}</strong><p>เมื่อมีข้อมูลทั้งสองช่วง แอปจะแสดงยอดที่เปลี่ยนไป</p></div>`;
+    return;
+  }
+  const metrics=[['รายรับ','income'],['รายจ่าย','expense'],['เงินสุทธิ','net']];
+  $('comparisonSummary').innerHTML=`<div class="comparison-metrics">${metrics.map(([label,key])=>{
+    const delta=Math.round((current[key]-previous[key])*100)/100;
+    const tone=delta===0?'neutral':((key==='expense'?delta<0:delta>0)?'positive':'negative');
+    return `<div class="comparison-metric"><small>${label}</small><strong>${money(current[key])}</strong><span class="${tone}">${changeText(delta)}</span><small>เดือนก่อน ${money(previous[key])}</small></div>`;
+  }).join('')}</div>`;
+  const changes=comparison.changes.slice(0,6);
+  $('comparisonChanges').innerHTML=changes.length?`<div class="changes-heading">หมวดรายจ่ายที่เปลี่ยนมากที่สุด</div>${changes.map(x=>`<div class="comparison-row"><div class="comparison-row-top"><strong>${escapeHtml(x.category)}</strong><span class="${x.delta>0?'negative':'positive'}">${changeText(x.delta)}</span></div><div class="comparison-row-detail">${x.percent===null?'เดือนก่อนไม่มีรายจ่ายหมวดนี้':`${Math.abs(x.percent).toFixed(1)}% ${x.delta>0?'เพิ่มขึ้น':'ลดลง'}`}</div><div class="comparison-row-actions"><button type="button" class="comparison-link" data-category="${escapeHtml(x.category)}" data-month="${month}" ${dayLimit?`data-day-limit="${dayLimit}"`:''}>เดือนที่เลือก ${money(x.current)} →</button><button type="button" class="comparison-link" data-category="${escapeHtml(x.category)}" data-month="${previousMonth}" ${previousDayLimit?`data-day-limit="${previousDayLimit}"`:''}>เดือนก่อน ${money(x.previous)} →</button></div></div>`).join('')}`:'<p class="unchanged-note">ยอดรายจ่ายแต่ละหมวดเท่ากับเดือนก่อน</p>';
+}
+function addBudgetRow(category='',amount='') {
+  const row=document.createElement('div'); row.className='budget-edit-row';
+  row.innerHTML=`<label>หมวดหมู่<input class="budget-category" list="categories" maxlength="80" value="${escapeHtml(category)}" placeholder="เลือกหรือพิมพ์หมวด" required></label><label>งบ (บาท)<input class="budget-amount" type="number" min="0.01" max="1000000000" step="0.01" value="${escapeHtml(amount)}" placeholder="เช่น 1500" required></label><button type="button" class="remove-budget-row" aria-label="ลบหมวดงบ">×</button>`;
+  row.querySelector('button').onclick=()=>row.remove();
+  $('budgetEditor').appendChild(row);
+}
+function renderBudgetEditor() {
+  $('budgetEditor').innerHTML=''; $('budgetFormError').hidden=true;
+  const budgets=settings.budgets[$('budgetMonthInput').value]||{};
+  Object.entries(budgets).forEach(([category,amount])=>addBudgetRow(category,amount));
+  if(!Object.keys(budgets).length)addBudgetRow();
+}
+function openBudgetDialog() {
+  $('budgetMonthInput').value=budgetMonth(); renderBudgetEditor(); $('budgetDialog').showModal();
+}
+function matchingRule() {
+  return settings.categoryRules.find(rule=>rule.key===Finance.normalizePayee($('fieldPayee').value)&&rule.type===$('fieldType').value);
+}
+function updateMemoryHint(allowSuggestion=false) {
+  const rule=matchingRule(), transfer=$('fieldType').value==='transfer';
+  $('learnCategoryControl').hidden=!currentId||transfer;
+  $('learnCategory').disabled=!Finance.normalizePayee($('fieldPayee').value)||transfer;
+  if(allowSuggestion&&!currentId&&!categoryWasEdited){
+    $('fieldCategory').value=rule?.category||''; suggestedRuleId=rule?.id||null;
+  }
+  const original=items.find(x=>x.id===currentId);
+  const learned=original?.categorySource==='learned'&&original.category===$('fieldCategory').value;
+  const show=rule&&!transfer;
+  $('categoryHint').hidden=!show&&!learned;
+  $('categoryHint').textContent=show?`${learned?'หมวดนี้มาจากที่แอปจำ':'แอปจำไว้สำหรับรายการใหม่'}: ${rule.category}`:learned?'หมวดนี้มาจากที่คุณเคยแก้ไว้':'';
+}
+function renderRules() {
+  $('rulesList').innerHTML=settings.categoryRules.length?settings.categoryRules.map(rule=>`<div class="rule-row"><div><strong>${escapeHtml(rule.payee)}</strong><small>${rule.type==='income'?'รายรับ':'รายจ่าย'} → ${escapeHtml(rule.category)}</small></div><button type="button" class="secondary forget-rule" data-rule-id="${escapeHtml(rule.id)}">ลืมหมวดนี้</button></div>`).join(''):'<div class="feature-empty compact"><strong>ยังไม่มีหมวดที่จำไว้</strong><p>แก้หมวดในรายการที่มีชื่อผู้รับ และเปิดตัวเลือกจำหมวดไว้</p></div>';
+}
+function renderPies(rows){renderPie('expensePie',rows,'expense');renderPie('incomePie',rows,'income');}
+function renderPie(target,rows,type){
+  const sums=new Map();
+  for(const x of rows){if(x.type!==type||!Number(x.amount))continue;const category=x.category||'อื่น ๆ';sums.set(category,(sums.get(category)||0)+Number(x.amount));}
+  const entries=[...sums].sort((a,b)=>b[1]-a[1]);
+  if(!entries.length){pieSlices[type]=[];$(target).innerHTML=empty(type==='income'?'ยังไม่มีรายรับในช่วงนี้':'ยังไม่มีรายจ่ายในช่วงนี้');return;}
+  const total=entries.reduce((s,x)=>s+x[1],0);
+  pieSlices[type]=entries.map(([category,value])=>({category,share:value/total}));
+  const colors=['#0d8060','#50b68a','#91cfa8','#d4a164','#e7c38c','#899ad1','#b7a0d1','#d58d8b','#a9b5a6','#d0d8bd'];
+  let start=0;
+  const segments=entries.map(([name,value],i)=>{const end=start+value/total*100;const part=`${colors[i%colors.length]} ${start.toFixed(3)}% ${end.toFixed(3)}%`;start=end;return part;});
+  const legend=entries.map(([name,value],i)=>`<button type="button" class="pie-legend-row category-link" data-category="${escapeHtml(name)}" data-type="${type}" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><span class="pie-dot" style="background:${colors[i%colors.length]}"></span><span class="pie-name">${escapeHtml(name)}</span><strong>${(value/total*100).toFixed(1)}%</strong><small>${money(value)}</small></button>`).join('');
+  $(target).innerHTML=`<div class="pie-content"><div class="donut" data-type="${type}" title="คลิกส่วนของวงกลมเพื่อดูรายการ" role="img" aria-label="${type==='income'?'รายรับ':'รายจ่าย'}ตามหมวดหมู่" style="background:conic-gradient(${segments.join(',')})"><div class="donut-hole"><small>รวม</small><strong>${money(total)}</strong></div></div><div class="pie-legend">${legend}</div></div>`;
+}
+function renderTrend(rows){ const dates=[...new Set(rows.map(x=>x.date).filter(Boolean))].sort().slice(-14); if(!dates.length){$('trendChart').innerHTML=empty('กราฟจะแสดงเมื่อมีรายการ');return;} const sums=dates.map(d=>({d,income:rows.filter(x=>x.date===d&&x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense:rows.filter(x=>x.date===d&&x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0)})); const max=Math.max(1,...sums.flatMap(x=>[x.income,x.expense])); $('trendChart').innerHTML=sums.map(x=>`<div class="chart-col" data-date="${x.d}" role="button" tabindex="0" aria-label="ดูรายการวันที่ ${dateText(x.d)}" title="${dateText(x.d)} · รายรับ ${money(x.income)} · รายจ่าย ${money(x.expense)}"><div class="bars"><div class="bar" style="height:${Math.max(2,x.income/max*90)}%"></div><div class="bar out" style="height:${Math.max(2,x.expense/max*90)}%"></div></div><div class="chart-label">${Number(x.d.slice(-2))}</div></div>`).join(''); }
+function showPage(next){page=next;$('dashboardPage').hidden=next!=='dashboard';$('transactionsPage').hidden=next!=='transactions';$('pageTitle').textContent=next==='dashboard'?'ภาพรวมการเงิน':'รายการทั้งหมด';$('pageSubtitle').textContent=next==='dashboard'?'ดูเงินเข้าออกได้ง่าย ๆ จากรูปสลิปของคุณ':'ค้นหา ตรวจสอบ และแก้ไขรายการได้ที่นี่';document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===next));}
+function openItem(id) {
+  const x=items.find(z=>z.id===id); currentId=id||null; categoryWasEdited=false; suggestedRuleId=null;
+  $('dialogTitle').textContent=x?'รายละเอียดรายการ':'เพิ่มรายการเอง';
+  $('fieldDate').value=x?.date||Finance.bangkokToday(); $('fieldAmount').value=x?.amount||'';
+  $('fieldType').value=x?.type||'expense'; $('fieldCategory').value=x?.category||'';
+  $('fieldPayee').value=x?.payee||''; $('fieldNote').value=x?.note||'';
+  $('learnCategory').checked=true; $('reviewNotice').hidden=!x?.needsReview; $('deleteBtn').hidden=!x;
+  $('imagePane').innerHTML=x?.imageName?`<img src="/images/${x.imageName}" alt="สลิปต้นฉบับ">`:'ไม่มีรูปสลิป';
+  updateMemoryHint(); $('itemDialog').showModal();
+}
+async function importFiles(files){const images=[...files].filter(f=>/^image\/(png|jpeg|webp)$/.test(f.type));if(!images.length){toast('เลือกไฟล์ PNG, JPG หรือ WebP');return;}let added=0,duplicates=0,failed=0;for(let i=0;i<images.length;i++){const f=images[i];toast(`กำลังอ่านสลิป ${i+1}/${images.length}: ${f.name}`);try{const result=await api('/api/import',{method:'POST',headers:{'Content-Type':f.type,'X-File-Name':encodeURIComponent(f.name)},body:f});if(result.duplicate)duplicates++;else added++;}catch(e){failed++;console.error(e);}}await load();toast(`เพิ่ม ${added} รายการ · ซ้ำ ${duplicates} · ไม่สำเร็จ ${failed}`);if(added)showAllTransactions();}
+
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>b.dataset.page==='transactions'?showAllTransactions():showPage('dashboard'));
+$('showAllBtn').onclick=showAllTransactions;
+$('clearDrilldownBtn').onclick=showAllTransactions;
+$('backDashboardBtn').onclick=()=>showPage('dashboard');
+$('uploadBtn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{importFiles(e.target.files);e.target.value='';};
+$('monthFilter').onchange=()=>{drilldown=null;render();};
+$('typeFilter').onchange=()=>{drilldown=null;render();};
+$('addManualBtn').onclick=()=>openItem(null);
+$('closeDialog').onclick=$('cancelBtn').onclick=()=>$('itemDialog').close();
+$('editBudgetBtn').onclick=openBudgetDialog;
+$('closeBudgetDialog').onclick=$('cancelBudgetBtn').onclick=()=>$('budgetDialog').close();
+$('budgetMonthInput').onchange=renderBudgetEditor;
+$('addBudgetRowBtn').onclick=()=>addBudgetRow();
+$('manageRulesBtn').onclick=()=>{renderRules();$('rulesDialog').showModal();};
+$('closeRulesDialog').onclick=()=>$('rulesDialog').close();
+$('fieldPayee').oninput=() => updateMemoryHint(true);
+$('fieldType').onchange=() => updateMemoryHint(true);
+$('fieldCategory').oninput=()=>{categoryWasEdited=true;suggestedRuleId=null;updateMemoryHint();};
+document.body.addEventListener('click',e=>{
+  if(e.target.closest('#startBudgetBtn')){openBudgetDialog();return;}
+  if(e.target.closest('#chooseComparisonMonthBtn')){
+    const months=items.filter(x=>x.type==='income'||x.type==='expense').map(x=>x.date?.slice(0,7)).filter(Finance.validMonth).sort().reverse();
+    $('monthFilter').value=months[0]||currentMonth();drilldown=null;render();return;
+  }
+  const budget=e.target.closest('.budget-row');
+  if(budget){openDrilldown({category:budget.dataset.category,type:'expense',month:budget.dataset.month});return;}
+  const comparison=e.target.closest('.comparison-link');
+  if(comparison){openDrilldown({category:comparison.dataset.category,type:'expense',month:comparison.dataset.month,dayLimit:Number(comparison.dataset.dayLimit)||null});return;}
+  const forget=e.target.closest('.forget-rule');
+  if(forget){forgetRule(forget);return;}
+  const row=e.target.closest('.row');if(row){openItem(row.dataset.id);return;}
+  const category=e.target.closest('.category-link');if(category){openDrilldown({category:category.dataset.category,type:category.dataset.type});return;}
+  const day=e.target.closest('.chart-col[data-date]');if(day){openDrilldown({date:day.dataset.date});return;}
+  const donut=e.target.closest('.donut[data-type]');
+  if(donut){
+    const rect=donut.getBoundingClientRect(),dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
+    const radius=Math.hypot(dx,dy);
+    if(radius<rect.width*.32||radius>rect.width/2)return;
+    const share=((Math.atan2(dy,dx)*180/Math.PI+90+360)%360)/360;
+    let cumulative=0;
+    for(const slice of pieSlices[donut.dataset.type]){cumulative+=slice.share;if(share<=cumulative+1e-6){openDrilldown({category:slice.category,type:donut.dataset.type});break;}}
+  }
+});
+document.body.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.chart-col[data-date]')){e.preventDefault();openDrilldown({date:e.target.dataset.date});}});
+$('itemForm').onsubmit=async e=>{
+  e.preventDefault();
+  const body={date:$('fieldDate').value,amount:$('fieldAmount').value,type:$('fieldType').value,
+    category:$('fieldCategory').value.trim(),payee:$('fieldPayee').value.trim(),note:$('fieldNote').value,
+    learnCategory:Boolean(currentId&&$('learnCategory').checked&&!$('learnCategory').disabled)};
+  if(!currentId&&suggestedRuleId&&!categoryWasEdited)delete body.category;
+  const submit=$('itemForm').querySelector('[type="submit"]');submit.disabled=true;
+  try{
+    const previousRules=JSON.stringify(settings.categoryRules);
+    await api(currentId?`/api/items/${currentId}`:'/api/items',{method:currentId?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('itemDialog').close();await load();
+    toast(previousRules!==JSON.stringify(settings.categoryRules)?'บันทึกแล้ว · แอปจำหมวดนี้สำหรับรายการใหม่':'บันทึกรายการแล้ว');
+  }catch(err){toast(err.message);}finally{submit.disabled=false;}
+};
+$('budgetForm').onsubmit=async e=>{
+  e.preventDefault();$('budgetFormError').hidden=true;
+  try{
+    const budgets=Object.create(null);
+    for(const row of $('budgetEditor').querySelectorAll('.budget-edit-row')){
+      const category=row.querySelector('.budget-category').value.trim(), amount=Number(row.querySelector('.budget-amount').value);
+      if(!category||!Number.isFinite(amount)||amount<=0)throw new Error('ระบุหมวดและงบที่มากกว่า 0 ให้ครบ');
+      if(Object.hasOwn(budgets,category))throw new Error(`ตั้งงบหมวด ${category} ซ้ำ กรุณารวมเป็นแถวเดียว`);
+      budgets[category]=amount;
+    }
+    const month=$('budgetMonthInput').value;$('saveBudgetBtn').disabled=true;
+    settings=await api(`/api/budgets/${month}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({budgets})});
+    updateMonthOptions();updateCategoryOptions();$('monthFilter').value=month;drilldown=null;render();
+    $('budgetDialog').close();toast('บันทึกงบรายเดือนแล้ว');
+  }catch(err){$('budgetFormError').textContent=err.message;$('budgetFormError').hidden=false;}
+  finally{$('saveBudgetBtn').disabled=false;}
+};
+async function forgetRule(button) {
+  button.disabled=true;
+  try{await api(`/api/category-rules/${button.dataset.ruleId}`,{method:'DELETE'});await load();renderRules();toast('ลืมหมวดแล้ว รายการเก่ายังคงเดิม');}
+  catch(err){toast(err.message);button.disabled=false;}
+}
+$('deleteBtn').onclick=async()=>{if(!currentId||!confirm('ลบรายการนี้และรูปที่นำเข้า?'))return;try{await api(`/api/items/${currentId}`,{method:'DELETE'});$('itemDialog').close();await load();toast('ลบรายการแล้ว');}catch(e){toast(e.message);}};
+$('exportBtn').onclick=()=>{const headers=['วันที่','ประเภท','หมวดหมู่','จำนวนเงิน','ผู้รับ/ร้านค้า','บันทึก','ไฟล์ต้นฉบับ'];const vals=transactionRows().map(x=>[x.date,x.type,x.category,x.amount,x.payee,x.note,x.originalName]);const csv='\ufeff'+[headers,...vals].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='transactions.csv';a.click();URL.revokeObjectURL(url);};
+let dragDepth=0;window.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;$('dropOverlay').hidden=false;});window.addEventListener('dragleave',e=>{e.preventDefault();dragDepth--;if(dragDepth<=0){dragDepth=0;$('dropOverlay').hidden=true;}});window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;$('dropOverlay').hidden=true;importFiles(e.dataTransfer.files);});
+load().catch(e=>toast(`โหลดข้อมูลไม่สำเร็จ: ${e.message}`));
+
+
+
