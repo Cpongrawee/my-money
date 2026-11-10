@@ -1,6 +1,7 @@
 const path = require('path');
 const { createWorker } = require('tesseract.js');
 const sharp = require('sharp');
+const { validDate } = require('./finance');
 
 let workerPromise;
 async function getWorker() {
@@ -43,8 +44,14 @@ function parseDate(text, filename) {
   const months = { 'ม.ค.':1,'ก.พ.':2,'มี.ค.':3,'เม.ย.':4,'พ.ค.':5,'มิ.ย.':6,'ก.ค.':7,'ส.ค.':8,'ก.ย.':9,'ต.ค.':10,'พ.ย.':11,'ธ.ค.':12 };
   // OCR มักแทรกสระ ุ หรือ ั หลังจุดในชื่อเดือนย่อ เช่น "พ.ุย." แทน "พ.ย." จึงลบออกก่อนจับคู่
   const t = normalizeDigits(text).replace(/\.\s*[ุั]/g, '.').replace(/ก[.\s]*ุ?[.\s]*ย\.?/g,'ก.ย.');
+  const ymd = (y, m, d) => `${y}-${String(m).padStart(2,'0')}-${String(Number(d)).padStart(2,'0')}`;
+  // คืนเฉพาะวันที่ที่มีอยู่จริง ถ้า OCR อ่านได้วันที่เป็นไปไม่ได้ (เช่น 45 พ.ย.) ให้ลองรูปแบบถัดไป
   const fuzzySeptember = t.match(/(\d{1,2})\s*ก[ุั]?ย\.?\s*(\d{2,4})/);
-  if (fuzzySeptember) { let y=Number(fuzzySeptember[2]); if(y<100)y+=2500; if(y>2400)y-=543; return `${y}-09-${String(Number(fuzzySeptember[1])).padStart(2,'0')}`; }
+  if (fuzzySeptember) {
+    let y = Number(fuzzySeptember[2]); if (y < 100) y += 2500; if (y > 2400) y -= 543;
+    const date = ymd(y, 9, fuzzySeptember[1]);
+    if (validDate(date)) return date;
+  }
   const match = t.match(/(\d{1,2})\s*(ม\.?\s*ค\.?|ก\.?\s*พ\.?|มี\.?\s*ค\.?|เม\.?\s*ย\.?|พ\.?\s*ค\.?|มิ\.?\s*ย\.?|ก\.?\s*ค\.?|ส\.?\s*ค\.?|ก\.?\s*ย\.?|ต\.?\s*ค\.?|พ\.?\s*ย\.?|ธ\.?\s*ค\.?)\s*(\d{2,4})/);
   if (match) {
     const key = match[2].replace(/\s/g, '');
@@ -52,15 +59,19 @@ function parseDate(text, filename) {
     let year = Number(match[3]);
     if (year < 100) year += 2500;
     if (year > 2400) year -= 543;
-    if (month && year >= 2000 && year <= 2100) return `${year}-${String(month).padStart(2,'0')}-${String(Number(match[1])).padStart(2,'0')}`;
+    if (month && validDate(ymd(year, month, match[1]))) return ymd(year, month, match[1]);
   }
   const iso = t.match(/(20\d{2})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (iso) return `${iso[1]}-${iso[2].padStart(2,'0')}-${iso[3].padStart(2,'0')}`;
+  if (iso && validDate(ymd(iso[1], iso[2], iso[3]))) return ymd(iso[1], iso[2], iso[3]);
   const fileDate = filename.match(/(20\d{2})[_-](\d{2})[_-](\d{2})/);
-  return fileDate ? `${fileDate[1]}-${fileDate[2]}-${fileDate[3]}` : '';
+  return fileDate && validDate(ymd(fileDate[1], fileDate[2], fileDate[3])) ? ymd(fileDate[1], fileDate[2], fileDate[3]) : '';
 }
 
-function parseAmount(text) {
+// คืน { value, ambiguous } — ambiguous เมื่อยอดที่เลือกเป็นจำนวนเต็มไม่มีทศนิยม
+// รูป JPG: OCR มักทำจุดทศนิยมหาย ("55212" แทน "552.12") จึงหาร 100 ส่วนรูปอื่นถือเป็นบาทเต็ม
+// ทั้งสองกรณีไม่แน่ชัด จึงต้องติดป้ายตรวจสอบ
+function parseAmount(text, filename = '') {
+  const dropsDecimal = /\.jpe?g$/i.test(filename);
   const lines = normalizeDigits(text).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   const amountPattern = /(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{2})?/g;
   const candidates = [];
@@ -70,7 +81,8 @@ function parseAmount(text) {
     if (!/บาท|baht|thb|จำนวนเงินที่ชำระ|จํานวนเงินที่ชําระ|amount|total/i.test(line) && !/จำนวน|จํานวน|amount|total/i.test(lines[i-1]||'')) continue;
     for (const match of line.matchAll(amountPattern)) {
       let value = Number(match[0].replace(/,/g, ''));
-      if (/^\d{4,}$/.test(match[0])) value /= 100;
+      const ambiguous = /^\d{4,}$/.test(match[0]);
+      if (dropsDecimal && ambiguous) value /= 100;
       if (!(value > 0 && value < 100000000)) continue;
       const context = `${lines[Math.max(0,i-1)]} ${line} ${lines[Math.min(lines.length-1,i+1)]}`;
       let score = 0;
@@ -81,17 +93,17 @@ function parseAmount(text) {
       score += Math.min(1, Math.log10(value + 1) / 4);
       if (/^0\.00$/.test(match[0])) score -= 10;
       score += i / lines.length;
-      if (score >= 2) candidates.push({ value, score });
+      if (score >= 2) candidates.push({ value, score, ambiguous });
     }
   }
   candidates.sort((a,b) => b.score-a.score);
-  return candidates[0]?.value || null;
+  return { value: candidates[0]?.value || null, ambiguous: Boolean(candidates[0]?.ambiguous) };
 }
 
 function parseSlip(text, filename, confidence) {
   const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   const date = parseDate(text, filename);
-  const amount = parseAmount(text);
+  const { value: amount, ambiguous: amountAmbiguous } = parseAmount(text, filename);
   const reference = normalizeDigits(text).match(/(?:เลขที่รายการ|รหัสอ้างอิง|เลขอ้างอิง|reference|transaction id)[^\n]*\n?\s*([A-Z0-9-]{10,})/i)?.[1] || '';
   const isIncome = /รับเงินสำเร็จ|เงินเข้า|received|รับโอน/i.test(text) && !/จ่ายบิลสำเร็จ|โอนเงินสำเร็จ|จำนวนเงินที่ชำระ/i.test(text);
   let payee = '';
@@ -103,7 +115,7 @@ function parseSlip(text, filename, confidence) {
   const isOwnWalletTransfer = /\.jpe?g$/i.test(filename) && /G[\s-]?Wallet|True\s*Money|ทรูมันนี่|ทรู\s*มันนี่/i.test(text);
   const type = isOwnWalletTransfer ? 'transfer' : isIncome ? 'income' : 'expense';
   const category = type === 'transfer' ? 'โอนบัญชีตัวเอง' : inferCategory(payee, note, text);
-  const needsReview = !date || !amount || confidence < 60 || /\.jpe?g$/i.test(filename);
+  const needsReview = !date || !amount || amountAmbiguous || confidence < 60 || /\.jpe?g$/i.test(filename);
   return { date, amount, type, category, payee, note, reference, confidence: Math.round(confidence), needsReview, ocrText: text };
 }
 

@@ -16,6 +16,12 @@
   function validMonth(month) {
     return /^\d{4}-(0[1-9]|1[0-2])$/.test(month || '');
   }
+  // วันที่ต้องมีอยู่จริงในปฏิทิน เช่น 2025-02-31 หรือ 2025-11-45 ไม่ผ่าน
+  function validDate(date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return false;
+    const year = Number(date.slice(0, 4)), day = Number(date.slice(8));
+    return year >= 2000 && year <= 2100 && validMonth(date.slice(0, 7)) && day >= 1 && day <= daysInMonth(date.slice(0, 7));
+  }
   function daysInMonth(month) {
     return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
   }
@@ -81,5 +87,5 @@
     return { month, previousMonth: previous, partial, future, dayLimit, previousDayLimit,
       current, previous: prior, hasCurrent: current.count > 0, hasPrevious: prior.count > 0, changes };
   }
-  return { normalizePayee, bangkokToday, validMonth, previousMonth, monthRows, totals, budgetStatuses, compareMonths };
+  return { normalizePayee, bangkokToday, validMonth, validDate, previousMonth, monthRows, totals, budgetStatuses, compareMonths };
 });

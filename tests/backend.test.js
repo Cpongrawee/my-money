@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const net = require('node:net');
+const http = require('node:http');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 
@@ -38,6 +39,18 @@ async function startServer(directory, preload) {
     child.once('exit', code => { clearTimeout(timeout); reject(new Error(`Server exited (${code}): ${output}`)); });
   });
   return {
+    // ส่งคำขอแบบกำหนด header เองได้ทุกตัว (รวม Host) ซึ่ง fetch ไม่ยอมให้ตั้ง
+    raw(route, method = 'GET', headers = {}, body = '') {
+      return new Promise((resolve, reject) => {
+        const req = http.request({ host:'127.0.0.1', port, path:route, method, headers }, res => {
+          let text = '';
+          res.on('data', chunk => { text += chunk; });
+          res.on('end', () => resolve({ status:res.statusCode, body:text ? JSON.parse(text) : null }));
+        });
+        req.on('error', reject);
+        req.end(body);
+      });
+    },
     async request(route, method = 'GET', body, headers = {}) {
       const response = await fetch(`http://127.0.0.1:${port}${route}`, {
         method,
@@ -242,5 +255,37 @@ test('settings and learned categories remain isolated, persistent, and intention
     assert.equal(edited.categorySource, undefined);
     assert.equal(edited.learnedRuleId, undefined);
     assert.equal(edited.category, oldLearned.category);
+  });
+
+  await t.test('impossible dates are stored blank and flagged for review', async () => {
+    for (const date of ['2025-02-31', '2025-13-01', '2025-11-45', '1999-12-31']) {
+      const created = await request('/api/items', 'POST', { date, amount:10, type:'expense' });
+      assert.equal(created.status, 201);
+      assert.equal(created.body.date, '', date);
+      assert.equal(created.body.needsReview, true, date);
+    }
+    const leap = await createItem({ date:'2028-02-29' });
+    assert.equal(leap.date, '2028-02-29');
+    assert.equal(leap.needsReview, false);
+  });
+
+  await t.test('requests from other sites or hosts cannot read or change data', async () => {
+    const before = (await request('/api/items')).body;
+    const body = JSON.stringify({ date:'2026-10-04', amount:999, type:'expense' });
+    // text/plain เป็น "simple request" ที่เว็บอื่นส่งข้ามมาได้โดยไม่ต้อง preflight
+    assert.equal((await server.raw('/api/items', 'POST', { 'Content-Type':'text/plain' }, body)).status, 415);
+    assert.equal((await server.raw('/api/items', 'POST', { 'Content-Type':'application/json', Origin:'https://evil.example' }, body)).status, 403);
+    assert.equal((await server.raw('/api/items', 'POST', { 'Content-Type':'application/json', 'Sec-Fetch-Site':'cross-site' }, body)).status, 403);
+    assert.equal((await server.raw(`/api/items/${before[0].id}`, 'DELETE', { Origin:'http://localhost:1' })).status, 403);
+    // DNS rebinding: ชื่อโดเมนอื่นที่ชี้มาที่เครื่องนี้ต้องอ่านข้อมูลไม่ได้
+    assert.equal((await server.raw('/api/items', 'GET', { Host:'attacker.example' })).status, 403);
+    assert.deepEqual((await request('/api/items')).body, before);
+  });
+
+  await t.test('a malformed file-name header does not break import', async () => {
+    const parsed = { date:'2026-10-05', amount:12, type:'expense', category:'อื่น ๆ', payee:'', note:'', reference:'', confidence:99, needsReview:false };
+    const result = await request('/api/import', 'POST', JSON.stringify(parsed), { 'Content-Type':'image/png', 'X-File-Name':'%E0%A4%A' });
+    assert.equal(result.status, 201);
+    assert.equal(result.body.item.originalName, '%E0%A4%A');
   });
 });

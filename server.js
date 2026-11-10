@@ -4,6 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { recognize, parseSlip } = require('./ocr');
 const { createPersonalSettings, clientError, isObject } = require('./personal-settings');
+const { validDate } = require('./finance');
 
 const ROOT = __dirname;
 const DATA = process.env.EXPENSE_DATA_DIR ? path.resolve(process.env.EXPENSE_DATA_DIR) : path.join(ROOT, 'data');
@@ -33,7 +34,21 @@ function readBody(req, max = 25 * 1024 * 1024) {
     req.on('error', reject);
   });
 }
+// แอปเปิดเฉพาะในเครื่อง: รับเฉพาะ Host ของเครื่องนี้ (กัน DNS rebinding)
+// และไม่รับคำขอที่เปลี่ยนข้อมูลจากเว็บอื่น (กันเว็บอื่นแอบเพิ่ม/ลบรายการ)
+const LOCAL_HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
+function rejectForeignRequest(req) {
+  if (!LOCAL_HOSTS.has(String(req.headers.host || '').toLowerCase())) return 'Host ไม่ถูกต้อง';
+  if (req.method === 'GET' || req.method === 'HEAD') return '';
+  const origin = req.headers.origin;
+  if (origin !== undefined && !LOCAL_HOSTS.has(origin.toLowerCase().replace(/^http:\/\//, ''))) return 'ไม่รับคำขอจากเว็บไซต์อื่น';
+  if (req.headers['sec-fetch-site'] === 'cross-site') return 'ไม่รับคำขอจากเว็บไซต์อื่น';
+  return '';
+}
 async function readJson(req) {
+  if ((req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json') {
+    throw clientError('ต้องส่งข้อมูลเป็น application/json', 415);
+  }
   let value;
   try { value = JSON.parse((await readBody(req, 100000)).toString('utf8')); }
   catch (error) { throw clientError('ข้อมูล JSON ไม่ถูกต้อง'); }
@@ -55,14 +70,16 @@ function clearStaleLearning(item, previous) {
 }
 function cleanItem(input, previous = {}) {
   const type = ['expense','income','transfer'].includes(input.type) ? input.type : 'expense';
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date || '') ? input.date : '';
+  const date = validDate(input.date) ? input.date : '';
   const amount = Number(input.amount);
   return { ...previous, date, amount: Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : null,
     type, category: String(input.category || '').trim().slice(0,80) || 'อื่น ๆ', payee: String(input.payee || '').slice(0,160),
     note: String(input.note || '').slice(0,300), needsReview: !date || !(amount > 0) || Boolean(input.needsReview) };
 }
 async function importImage(req, res, url) {
-  const name = decodeURIComponent((req.headers['x-file-name'] || 'image').toString()).slice(0,180);
+  const rawName = (req.headers['x-file-name'] || 'image').toString();
+  let name;
+  try { name = decodeURIComponent(rawName).slice(0,180); } catch { name = rawName.slice(0,180); }
   const type = (req.headers['content-type'] || '').split(';')[0];
   const ext = { 'image/png':'.png', 'image/jpeg':'.jpg', 'image/webp':'.webp' }[type];
   if (!ext) return json(res, 415, { error:'รองรับ PNG, JPG และ WebP' });
@@ -92,6 +109,8 @@ async function importImage(req, res, url) {
 
 const server = http.createServer(async (req,res) => {
   try {
+    const foreign = rejectForeignRequest(req);
+    if (foreign) return json(res, 403, { error:foreign });
     const url = new URL(req.url, `http://localhost:${PORT}`);
     if (req.method === 'GET' && url.pathname === '/api/items') return json(res, 200, items);
     if (req.method === 'GET' && url.pathname === '/api/settings') return json(res, 200, personalSettings.snapshot());
