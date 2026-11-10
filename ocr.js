@@ -41,7 +41,8 @@ function normalizeDigits(s) {
 
 function parseDate(text, filename) {
   const months = { 'ม.ค.':1,'ก.พ.':2,'มี.ค.':3,'เม.ย.':4,'พ.ค.':5,'มิ.ย.':6,'ก.ค.':7,'ส.ค.':8,'ก.ย.':9,'ต.ค.':10,'พ.ย.':11,'ธ.ค.':12 };
-  const t = normalizeDigits(text).replace(/ก[.\s]*ุ?[.\s]*ย\.?/g,'ก.ย.');
+  // OCR มักแทรกสระ ุ หรือ ั หลังจุดในชื่อเดือนย่อ เช่น "พ.ุย." แทน "พ.ย." จึงลบออกก่อนจับคู่
+  const t = normalizeDigits(text).replace(/\.\s*[ุั]/g, '.').replace(/ก[.\s]*ุ?[.\s]*ย\.?/g,'ก.ย.');
   const fuzzySeptember = t.match(/(\d{1,2})\s*ก[ุั]?ย\.?\s*(\d{2,4})/);
   if (fuzzySeptember) { let y=Number(fuzzySeptember[2]); if(y<100)y+=2500; if(y>2400)y-=543; return `${y}-09-${String(Number(fuzzySeptember[1])).padStart(2,'0')}`; }
   const match = t.match(/(\d{1,2})\s*(ม\.?\s*ค\.?|ก\.?\s*พ\.?|มี\.?\s*ค\.?|เม\.?\s*ย\.?|พ\.?\s*ค\.?|มิ\.?\s*ย\.?|ก\.?\s*ค\.?|ส\.?\s*ค\.?|ก\.?\s*ย\.?|ต\.?\s*ค\.?|พ\.?\s*ย\.?|ธ\.?\s*ค\.?)\s*(\d{2,4})/);

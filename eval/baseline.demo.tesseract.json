@@ -4,9 +4,9 @@
   "slips": 16,
   "accuracy": {
     "date": {
-      "correct": 8,
+      "correct": 13,
       "total": 16,
-      "percent": 50
+      "percent": 81.3
     },
     "amount": {
       "correct": 16,
@@ -34,8 +34,8 @@
       "percent": 31.3
     }
   },
-  "allCriticalCorrect": 50,
-  "reviewRate": 93.8,
+  "allCriticalCorrect": 81.3,
+  "reviewRate": 75,
   "silentErrorRate": 0,
-  "avgMsPerSlip": 1563
+  "avgMsPerSlip": 1187
 }
