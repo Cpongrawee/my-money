@@ -18,3 +18,7 @@ node_modules/
 
 # Local Claude Code config
 .claude/
+
+# Private real-slip evaluation (never commit)
+eval/private/
+eval/results/

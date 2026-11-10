@@ -8,7 +8,9 @@
     "demo": "node demo/run-demo.js",
     "demo:slips": "node demo/generate-slips.js",
     "test": "node --test tests/finance.test.js tests/backend.test.js",
-    "test:ui": "node --test tests/ui.test.js"
+    "test:ui": "node --test tests/ui.test.js",
+    "eval": "node eval/run-eval.js",
+    "eval:private": "node eval/run-eval.js --set private"
   },
   "dependencies": {
     "sharp": "^0.34.0",
