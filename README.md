@@ -8,7 +8,7 @@
 
 ## ลองเดโม (ไม่ต้องใช้ข้อมูลจริง)
 
-ต้องมี Node.js 20 ขึ้นไป
+ต้องมี Node.js 24 ขึ้นไป
 
 ```bash
 git clone https://github.com/Cpongrawee/my-money.git
