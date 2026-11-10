@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-10T00:00:00+07:00",
+  "title": "Design System: กระเป๋าของฉัน",
+  "extensions": {
+    "colorMeta": {
+      "cover": { "role": "primary", "displayName": "มรกตปก", "canonical": "#0a3b2d", "tonalRamp": ["#052118", "#0a3b2d", "#0f5c44", "#1b7a5a", "#4d9c80", "#8fb5a3", "#c9d9d0", "#edf2ee"] },
+      "cover-lift": { "role": "primary", "displayName": "มรกตยก", "canonical": "#0f5c44" },
+      "cover-ink": { "role": "primary", "displayName": "หมึกบนปก", "canonical": "#f5f7f3" },
+      "cover-soft": { "role": "primary", "displayName": "เขียวหม่นบนปก", "canonical": "#b5d6c5" },
+      "gold": { "role": "secondary", "displayName": "ทองฟอยล์", "canonical": "#d2ae5a", "tonalRamp": ["#3a2c0c", "#6b531c", "#9a7a2e", "#b99442", "#d2ae5a", "#dfc584", "#ecdbb0", "#f8f1df"] },
+      "gold-line": { "role": "secondary", "displayName": "เส้นทอง", "canonical": "rgba(210,174,90,.55)" },
+      "in": { "role": "tertiary", "displayName": "เงินเข้า (ตัวอักษร)", "canonical": "#0f5c44" },
+      "in-bar": { "role": "tertiary", "displayName": "เงินเข้า (แท่ง)", "canonical": "#1b7a5a", "tonalRamp": ["#06271c", "#0c4332", "#0f5c44", "#1b7a5a", "#4a9c7f", "#84bda7", "#bcdccf", "#e8f3ee"] },
+      "out": { "role": "tertiary", "displayName": "เงินออก", "canonical": "#a8432f", "tonalRamp": ["#3a140c", "#6a2416", "#8f2f1c", "#a8432f", "#c56b57", "#e0a898", "#f0cdc3", "#fbe9e3"] },
+      "warn": { "role": "tertiary", "displayName": "อำพันเตือน", "canonical": "#c9962d", "tonalRamp": ["#33250a", "#6d4f0c", "#967016", "#c9962d", "#d6ad52", "#dcc27a", "#efdfae", "#fbf1d6"] },
+      "warn-bg": { "role": "tertiary", "displayName": "พื้นเตือน", "canonical": "#fbf1d6" },
+      "warn-line": { "role": "tertiary", "displayName": "ขอบเตือน", "canonical": "#dcc27a" },
+      "warn-ink": { "role": "tertiary", "displayName": "หมึกเตือน", "canonical": "#6d4f0c" },
+      "over-bg": { "role": "tertiary", "displayName": "พื้นเกินงบ", "canonical": "#fbe9e3" },
+      "over-line": { "role": "tertiary", "displayName": "ขอบเกินงบ", "canonical": "#e0a898" },
+      "over-ink": { "role": "tertiary", "displayName": "หมึกเกินงบ", "canonical": "#8f2f1c" },
+      "paper": { "role": "neutral", "displayName": "กระดาษ", "canonical": "#f5f7f3" },
+      "sheet": { "role": "neutral", "displayName": "แผ่น", "canonical": "#fff" },
+      "tint": { "role": "neutral", "displayName": "เขียวจาง", "canonical": "#edf2ee" },
+      "rule": { "role": "neutral", "displayName": "เส้นขอบ", "canonical": "#d2dbd4" },
+      "rule-soft": { "role": "neutral", "displayName": "เส้นคั่นแถว", "canonical": "#e3e9e4" },
+      "field": { "role": "neutral", "displayName": "ขอบช่องกรอก", "canonical": "#aebdb3" },
+      "ink": { "role": "neutral", "displayName": "หมึก", "canonical": "#10231c", "tonalRamp": ["#10231c", "#263a31", "#3f544a", "#586c62", "#7f978b", "#aebdb3", "#d2dbd4", "#f5f7f3"] },
+      "ink-2": { "role": "neutral", "displayName": "หมึกรอง", "canonical": "#3f544a" },
+      "ink-3": { "role": "neutral", "displayName": "หมึกคำอธิบาย", "canonical": "#586c62" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "ยอดสุทธิสีทองบนแถบปก ขนาดคำนวณจากจำนวนตัวอักษร สูงสุด 96px" },
+      "headline": { "displayName": "Headline", "purpose": "ชื่อหน้า หนึ่งครั้งต่อหน้า" },
+      "title": { "displayName": "Title", "purpose": "หัวการ์ดและหัวกล่องโต้ตอบ" },
+      "body": { "displayName": "Body", "purpose": "ข้อความทั่วไป ชื่อรายการ ปุ่ม" },
+      "label": { "displayName": "Label", "purpose": "หัวคอลัมน์ของสมุดบัญชีและตารางเทียบเดือน" },
+      "caption": { "displayName": "Caption", "purpose": "บรรทัดรอง คำอธิบาย เชิงอรรถ สี ink-3" },
+      "amount": { "displayName": "Amount", "purpose": "จำนวนเงินและเปอร์เซ็นต์ในคอลัมน์ Chivo Mono แบบ tabular" },
+      "amount-lg": { "displayName": "Amount Large", "purpose": "ยอดสรุปในการ์ดงบและการเทียบเดือน" }
+    },
+    "shadows": [],
+    "textures": [
+      { "name": "weave", "value": "repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px)", "purpose": "ลายทอของผ้าปก ใช้บนพื้น cover เท่านั้น" }
+    ],
+    "motion": [
+      { "name": "ease", "value": "cubic-bezier(.16,1,.3,1)", "purpose": "การเปลี่ยนสีพื้น ขอบ และเส้นใต้เมื่อชี้ ระยะ .15 ถึง .2s" },
+      { "name": "print", "value": "clip-path inset(0 100% 0 0) to inset(0) / .7s steps(11,end) both", "purpose": "ยอดสุทธิพิมพ์ออกมาหนึ่งครั้งตอนเปิดแอป" },
+      { "name": "press", "value": "transform: translateY(1px)", "purpose": "สถานะกดของปุ่มหลักและปุ่มรอง" },
+      { "name": "reduced-motion", "value": "animation:none; transition:none", "purpose": "ปิดทุกการเคลื่อนไหวเมื่อ prefers-reduced-motion: reduce" }
+    ],
+    "breakpoints": [
+      { "name": "stack", "value": "1240px" },
+      { "name": "top-bar", "value": "900px" },
+      { "name": "single-amount-column", "value": "650px" },
+      { "name": "narrow-dialog", "value": "480px" }
+    ],
+    "focus": { "default": "outline:2px solid var(--cover); outline-offset:2px", "onCover": "outline-color: var(--gold)" },
+    "chartPalette": {
+      "source": "app.js renderPie",
+      "values": ["#0a3b2d", "#8fb5a3", "#2f6b57", "#c9d9d0", "#55695f", "#a9b6ae", "#1d5644", "#dfe7e2", "#3b4a43", "#7f978b"],
+      "note": "ไล่โทนมรกตเดียว สลับเข้มกับอ่อน ค่าอยู่ใน JS ไม่ใช่โทเคน CSS"
+    }
+  },
+  "components": [
+    {
+      "name": "ปุ่มหลัก",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "การกระทำหลักหนึ่งอย่างต่อบริเวณ เช่น เพิ่มรูปสลิป บันทึก",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M8 2v12M2 8h12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg>เพิ่มรูปสลิป</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;font:600 15px/1.5 var(--font);white-space:nowrap;border:1px solid var(--cover);border-radius:0;background:var(--cover);color:#fff;cursor:pointer;transition:background .18s var(--ease),border-color .18s var(--ease)}.ds-btn-primary:hover{background:var(--cover-lift);border-color:var(--cover-lift)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid var(--cover);outline-offset:2px}"
+    },
+    {
+      "name": "ปุ่มรอง",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "การกระทำรองบนกระดาษ เช่น แก้ไขงบ ยกเลิก ส่งออก CSV",
+      "html": "<button class=\"ds-btn-secondary\">แก้ไขงบ</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;font:600 15px/1.5 var(--font);white-space:nowrap;border:1px solid var(--field);border-radius:0;background:var(--sheet);color:var(--ink);cursor:pointer;transition:background .18s var(--ease),border-color .18s var(--ease)}.ds-btn-secondary:hover{border-color:var(--cover);background:var(--tint)}.ds-btn-secondary:active{transform:translateY(1px)}.ds-btn-secondary:focus-visible{outline:2px solid var(--cover);outline-offset:2px}"
+    },
+    {
+      "name": "ปุ่มข้อความ",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "ลิงก์การกระทำในหัวการ์ด เส้นใต้ปรากฏเมื่อชี้",
+      "html": "<button class=\"ds-btn-text\">ดูทั้งหมด<svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M2 8h11.5M9 3.5 13.5 8 9 12.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></button>",
+      "css": ".ds-btn-text{display:inline-flex;align-items:center;gap:7px;padding:6px 0;border:0;background:transparent;font:700 14px/1.5 var(--font);color:var(--in);white-space:nowrap;cursor:pointer;text-decoration:underline transparent;text-underline-offset:4px;transition:text-decoration-color .18s var(--ease)}.ds-btn-text:hover{text-decoration-color:currentColor}.ds-btn-text:focus-visible{outline:2px solid var(--cover);outline-offset:2px}"
+    },
+    {
+      "name": "นำทางบนปก",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "รายการนำทางบนปกมรกต รายการที่เลือกเป็นแถบกระดาษ",
+      "html": "<div class=\"ds-cover\"><span class=\"ds-cover-name\">กระเป๋า<br>ของฉัน</span><nav class=\"ds-nav\"><button class=\"ds-nav-item ds-active\">ภาพรวม</button><button class=\"ds-nav-item\">รายการทั้งหมด</button></nav></div>",
+      "css": ".ds-cover{position:relative;width:264px;padding:22px;background-color:var(--cover);background-image:var(--weave);color:var(--cover-ink);font-family:var(--font)}.ds-cover::after{content:'';position:absolute;inset:12px;border:1px solid var(--gold-line);pointer-events:none}.ds-cover-name{display:block;padding:26px 14px 28px;border-bottom:1px solid var(--gold-line);font-size:27px;font-weight:800;line-height:1.2;color:var(--gold)}.ds-nav{display:grid;gap:4px;padding:24px 6px}.ds-nav-item{position:relative;z-index:1;width:100%;border:0;border-radius:0;background:transparent;text-align:left;padding:12px;font:500 16px/1.5 var(--font);color:var(--cover-soft);cursor:pointer;transition:background .18s var(--ease),color .18s var(--ease)}.ds-nav-item:hover{background:rgba(255,255,255,.08);color:var(--cover-ink)}.ds-nav-item.ds-active{background:var(--paper);color:var(--cover);font-weight:700}.ds-nav-item:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}"
+    },
+    {
+      "name": "แถบยอดสุทธิ",
+      "kind": "custom",
+      "refersTo": "cover-band",
+      "description": "ลายเซ็นของระบบ ยอดสุทธิสีทองบนปก พร้อมสามแถวมีเส้นคั่น",
+      "html": "<div class=\"ds-band\"><div class=\"ds-band-net\"><div class=\"ds-band-label\">เงินสุทธิในช่วงที่เลือก</div><div class=\"ds-band-figure\">฿18,795.00</div><div class=\"ds-band-note\">คำนวณจากรายรับ − รายจ่าย (ไม่รวมเงินโอนบัญชีตัวเอง)</div></div><dl class=\"ds-band-cols\"><div><dt>รายรับ</dt><dd>฿25,000.00</dd></div><div><dt>รายจ่าย</dt><dd>฿6,205.00</dd></div><div><dt>จำนวนรายการ</dt><dd>7 รายการ</dd></div></dl></div>",
+      "css": ".ds-band{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,36%);background-color:var(--cover);background-image:var(--weave);color:var(--cover-ink);font-family:var(--font)}.ds-band::before{content:'';position:absolute;inset:8px;border:1px solid var(--gold-line);pointer-events:none}.ds-band-net{padding:34px 40px 32px;min-width:0}.ds-band-label{font-size:16px;font-weight:600;color:var(--cover-soft)}.ds-band-figure{margin:4px 0 8px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:64px;font-weight:600;line-height:1.08;letter-spacing:-.04em;color:var(--gold);white-space:nowrap}.ds-band-note{font-size:14px;color:var(--cover-soft)}.ds-band-cols{display:grid;grid-template-rows:repeat(3,1fr);margin:8px 8px 8px 0;border-left:1px solid var(--gold-line)}.ds-band-cols>div{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 32px;border-top:1px solid rgba(210,174,90,.26)}.ds-band-cols>div:first-child{border-top:0}.ds-band-cols dt{font-size:16px;font-weight:500;color:var(--cover-soft)}.ds-band-cols dd{margin:0;font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-size:24px;font-weight:500;white-space:nowrap}"
+    },
+    {
+      "name": "สมุดบัญชี",
+      "kind": "custom",
+      "refersTo": "ledger-row",
+      "description": "ลายเซ็นของระบบ รายการเงินเรียงเป็นคอลัมน์ วันที่ รายการ รายจ่าย รายรับ",
+      "html": "<div class=\"ds-card ds-ledger\"><div class=\"ds-row-head\"><span>วันที่</span><span>รายการ</span><span>รายจ่าย (บาท)</span><span>รายรับ (บาท)</span></div><div class=\"ds-row\" tabindex=\"0\"><div class=\"ds-row-date\">5 พ.ย. 2569</div><div class=\"ds-row-main\"><strong>โฮมโปร<span class=\"ds-badge\">ตรวจสอบ</span></strong><small>ของใช้ในบ้าน · bank-09.jpg</small></div><div class=\"ds-row-amount ds-expense\">1,250.00</div><div class=\"ds-row-amount ds-income\"></div></div><div class=\"ds-row\" tabindex=\"0\"><div class=\"ds-row-date\">1 พ.ย. 2569</div><div class=\"ds-row-main\"><strong>เงินเดือน</strong><small>เงินเดือน · เพิ่มเอง</small></div><div class=\"ds-row-amount ds-expense\"></div><div class=\"ds-row-amount ds-income\">25,000.00</div></div></div>",
+      "css": ".ds-card{background:var(--sheet);border:1px solid var(--rule);border-top:2px solid var(--cover);font-family:var(--font);color:var(--ink)}.ds-row-head,.ds-row{display:grid;grid-template-columns:112px minmax(0,1fr) 132px 132px;column-gap:16px;align-items:center;padding:0 16px}.ds-row-head{min-height:40px;background:var(--tint);border-bottom:2px solid var(--cover);font-size:13px;font-weight:700;color:var(--in)}.ds-row-head span:nth-child(n+3){text-align:right}.ds-row{min-height:60px;padding-block:9px;border-bottom:1px solid var(--rule-soft);cursor:pointer;transition:background .15s var(--ease)}.ds-row:last-child{border-bottom:0}.ds-row:hover,.ds-row:focus-visible{background:var(--tint)}.ds-row:focus-visible{outline:2px solid var(--cover);outline-offset:-2px}.ds-row-date{font-size:13.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}.ds-row-main strong{display:flex;align-items:center;font-size:15px;font-weight:600}.ds-row-main small{display:block;font-size:13px;color:var(--ink-3)}.ds-row-amount{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-size:15px;font-weight:500;white-space:nowrap}.ds-row-amount.ds-expense{color:var(--out)}.ds-row-amount.ds-income{color:var(--in);font-weight:700}.ds-badge{margin-left:8px;padding:0 7px;border:1px solid var(--warn-line);background:var(--warn-bg);font-size:12.5px;font-weight:700;line-height:1.55;color:var(--warn-ink)}"
+    },
+    {
+      "name": "ป้ายตรวจสอบ",
+      "kind": "chip",
+      "refersTo": "badge-review",
+      "description": "ป้ายแบบเดียวในระบบ ติดท้ายชื่อรายการที่แอปอ่านไม่มั่นใจ",
+      "html": "<span class=\"ds-badge-review\">ตรวจสอบ</span>",
+      "css": ".ds-badge-review{display:inline-block;padding:0 7px;border:1px solid var(--warn-line);border-radius:0;background:var(--warn-bg);font:700 12.5px/1.55 var(--font);color:var(--warn-ink)}"
+    },
+    {
+      "name": "ช่องกรอก",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "ช่องกรอกในกล่องโต้ตอบ ป้ายอยู่เหนือช่อง",
+      "html": "<label class=\"ds-field\">ผู้รับ / ร้านค้า<input class=\"ds-input\" placeholder=\"ระบุชื่อ\"></label>",
+      "css": ".ds-field{display:block;font:600 14px/1.5 var(--font);color:var(--ink-2)}.ds-input{display:block;width:100%;min-height:42px;margin-top:4px;padding:8px 11px;border:1px solid var(--field);border-radius:0;background:var(--sheet);font:400 15px/1.5 var(--font);color:var(--ink);caret-color:var(--cover)}.ds-input::placeholder{color:#63766c;opacity:1}.ds-input:hover{border-color:var(--cover)}.ds-input:focus-visible{outline:2px solid var(--cover);outline-offset:-1px;border-color:var(--cover)}"
+    },
+    {
+      "name": "แถบงบ",
+      "kind": "custom",
+      "refersTo": "budget-row",
+      "description": "ความคืบหน้าของงบต่อหมวด แท่งเปลี่ยนสีตามสถานะ ปกติ ใกล้ครบ เกิน",
+      "html": "<div class=\"ds-budget\"><div class=\"ds-budget-row\"><div class=\"ds-budget-top\"><strong>กาแฟ</strong><span>55%</span></div><div class=\"ds-track\"><div class=\"ds-fill\" style=\"width:55%\"></div></div></div><div class=\"ds-budget-row ds-over\"><div class=\"ds-budget-top\"><strong>ของใช้ในบ้าน</strong><span>125%</span></div><div class=\"ds-track\"><div class=\"ds-fill\" style=\"width:100%\"></div></div></div></div>",
+      "css": ".ds-budget{display:grid;gap:10px;font-family:var(--font);color:var(--ink)}.ds-budget-row{display:grid;gap:7px;padding:8px;transition:background .15s var(--ease)}.ds-budget-row:hover{background:var(--tint)}.ds-budget-top{display:flex;justify-content:space-between;gap:12px;font-size:15px}.ds-budget-top strong{font-weight:700}.ds-budget-top span{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;font-size:14px;font-weight:600;color:var(--in)}.ds-track{height:10px;background:#e4eae6;overflow:hidden}.ds-fill{height:100%;background:var(--in-bar)}.ds-over .ds-fill{background:var(--out)}.ds-over .ds-budget-top span{color:var(--over-ink)}"
+    },
+    {
+      "name": "หัวกล่องโต้ตอบ",
+      "kind": "custom",
+      "refersTo": "dialog-head",
+      "description": "หัวกล่องโต้ตอบเป็นแถบปกพร้อมเส้นใต้ทอง แถบปุ่มท้ายบนกระดาษ",
+      "html": "<div class=\"ds-dialog\"><div class=\"ds-dialog-head\"><h2>ตรวจรายการ</h2><button class=\"ds-close\" aria-label=\"ปิด\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M3 3l10 10M13 3 3 13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"/></svg></button></div><div class=\"ds-dialog-actions\"><button class=\"ds-danger\">ลบรายการ</button></div></div>",
+      "css": ".ds-dialog{border:1px solid var(--cover);background:var(--sheet);font-family:var(--font);color:var(--ink)}.ds-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 14px 24px;background-color:var(--cover);background-image:var(--weave);color:var(--cover-ink);border-bottom:1px solid var(--gold)}.ds-dialog-head h2{margin:0;font-size:20px;font-weight:800;line-height:1.3}.ds-close{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:0;background:transparent;color:var(--cover-ink);cursor:pointer;transition:background .15s var(--ease)}.ds-close:hover{background:rgba(255,255,255,.12)}.ds-close:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.ds-dialog-actions{display:flex;align-items:center;gap:10px;padding:16px 24px;border-top:1px solid var(--rule);background:var(--paper)}.ds-danger{border:0;background:transparent;padding:10px 4px;font:600 14px/1.5 var(--font);color:var(--out);cursor:pointer;text-decoration:underline transparent;text-underline-offset:4px}.ds-danger:hover{text-decoration-color:currentColor}.ds-danger:focus-visible{outline:2px solid var(--cover);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "สมุดบัญชีเล่มเขียว",
+    "overview": "แอปคือสมุดบัญชีธนาคารส่วนตัวของเจ้าของ ด้านนอกเป็นปกผ้าสีมรกตเข้ม มีลายทอเส้นบางและกรอบฟอยล์ทองเส้นเดียวเดินรอบด้านใน ด้านในเป็นกระดาษสว่าง ยอดเงินพิมพ์เป็นคอลัมน์ตรง ชิดขวา ด้วยตัวเลขความกว้างเท่ากัน พื้นที่ \"ปก\" มีสามที่เท่านั้นที่ใช้ซ้ำ ได้แก่ แถบนำทางด้านซ้าย แถบยอดสุทธิ และหัวกล่องโต้ตอบ ทุกอย่างที่เหลือเป็นกระดาษ\n\nความหนาแน่นอยู่ระดับเครื่องมือทำงานประจำวัน ข้อความหลัก 15px แถวรายการสูง 60px ระยะระหว่างแผ่น 28px ไม่มีมุมโค้ง ไม่มีเงา ความลึกมาจากสีพื้นสามชั้น (ปก กระดาษ แผ่น) และเส้นขีด 1px การเคลื่อนไหวมีจังหวะเดียวที่เป็นลายเซ็น คือยอดสุทธิ \"พิมพ์\" ออกมาครั้งเดียวตอนเปิดแอป นอกนั้นตอบสนองเฉพาะการชี้และโฟกัส\n\nระบบนี้ไม่ใช่แดชบอร์ดฟินเทคแบบการ์ดขาวมุมมนขนาดเท่ากันพร้อมไอคอนพาสเทล",
+    "keyCharacteristics": [
+      "ปกมรกต `cover` พร้อมลายทอ `--weave` และกรอบทอง 1px เยื้องเข้า 8 ถึง 12px",
+      "ทองใช้เป็นของปั๊มบนปกเท่านั้น ไม่เคยเป็นตัวอักษรหรือพื้นบนกระดาษ",
+      "รายการเงินทุกชุดเรียงแบบสมุดบัญชี วันที่ | รายการ | รายจ่าย | รายรับ",
+      "จำนวนเงินทุกตัวใช้ Chivo Mono แบบ tabular ข้อความไทยใช้ Sarabun",
+      "มุมฉากทั้งระบบ เส้นขีด 1px หัวแผ่นขีดเขียวปก 2px ไม่มีเงา",
+      "สีมีความหมายคงที่ เขียวคือเงินเข้าและทางบวก น้ำตาลแดงคือเงินออกและเกินงบ เหลืองอำพันคือรอตรวจสอบและใกล้ครบงบ"
+    ],
+    "rules": [
+      { "name": "The Stamped Gold Rule", "body": "ทองอยู่บนปกเท่านั้น หนึ่งพื้นที่ปกมีของปั๊มทองชิ้นเดียวที่เป็นตัวเอก (ชื่อแอป หรือยอดสุทธิ) ที่เหลือเป็นเส้นทองบาง ทองไม่เป็นสีตัวอักษรและไม่เป็นพื้นขององค์ประกอบใดบนกระดาษ", "section": "colors" },
+      { "name": "The Two Greens Rule", "body": "ตัวอักษรเขียวใช้ `in` พื้นแท่งเขียวใช้ `in-bar` หรือ `cover` อย่าสลับกัน เพราะ `in-bar` ใช้เป็นตัวอักษรขนาดเล็กแล้วจางเกินไป", "section": "colors" },
+      { "name": "The Fixed Meaning Rule", "body": "`out` หมายถึงเงินออกหรือทางลบเสมอ `warn` หมายถึงต้องดูก่อนเชื่อเสมอ ห้ามใช้สองสีนี้เพื่อตกแต่ง", "section": "colors" },
+      { "name": "The One Figure Face Rule", "body": "จำนวนเงินและเปอร์เซ็นต์ทุกตัวใช้ Chivo Mono พร้อม `tabular-nums` ผ่านคลาส `.num` หรือรายการตัวเลือกร่วมต้นไฟล์ `style.css` วันที่และจำนวนนับใช้ Sarabun พร้อม `tabular-nums`", "section": "typography" },
+      { "name": "The Column Unit Rule", "body": "ในคอลัมน์สมุดบัญชีบนจอกว้าง ยอดไม่มีเครื่องหมาย ฿ เพราะหัวคอลัมน์บอกหน่วย (บาท) แล้ว นอกคอลัมน์ทุกยอดขึ้นต้นด้วย ฿ บนจอแคบที่สองคอลัมน์ยุบเป็นหนึ่ง ยอดขึ้นต้นด้วย −฿ หรือ +฿", "section": "typography" },
+      { "name": "The Flat Paper Rule", "body": "กระดาษไม่มีเงาและไม่ยกตัวเมื่อชี้ การชี้เปลี่ยนเฉพาะสีพื้นเป็น `tint` และสีขอบเป็น `cover`", "section": "elevation" },
+      { "name": "The Cover Frame Rule", "body": "พื้นที่ปกขนาดใหญ่มีกรอบ `gold-line` 1px เยื้องเข้า (12px ที่ปกซ้าย 8px ที่แถบยอด) พื้นที่ปกขนาดเล็ก (หัวกล่องโต้ตอบ ข้อความแจ้งผล แถบบนจอแคบ) ใช้เส้นทองเส้นเดียวแทน", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** ใช้โทเคนบน `:root` ของ `style.css` สำหรับทุกสี และเพิ่มโทเคนใหม่ก่อนเขียนค่าสีตรงในกฎ",
+      "**Do** จัดรายการเงินทุกชุดเป็นคอลัมน์ ยอดชิดขวาในคอลัมน์ของตัวเอง ด้วย Chivo Mono แบบ tabular",
+      "**Do** ให้การ์ดทุกใบมีขอบ 1px `rule` และขีดบน 2px `cover` มุมฉาก ไม่มีเงา",
+      "**Do** ใช้ `in` กับตัวอักษรเขียว และ `in-bar` หรือ `cover` กับพื้นแท่ง",
+      "**Do** ใช้ชุด `warn` กับทุกอย่างที่ผู้ใช้ต้องตรวจก่อนเชื่อ และติดป้าย ตรวจสอบ ที่ชื่อรายการ",
+      "**Do** ให้พื้นที่ปกใหม่มีลายทอ `--weave` และเส้นทอง และให้โฟกัสบนปกเป็นสี `gold`",
+      "**Do** จำกัดการเคลื่อนไหวไว้ที่การเปลี่ยนสีพื้น ขอบ และเส้นใต้ ภายใน .15 ถึง .2s ด้วย `--ease` และเคารพ `prefers-reduced-motion`"
+    ],
+    "donts": [
+      "**Don't** ใช้ทองเป็นสีตัวอักษรหรือพื้นบนกระดาษ ทองอยู่บนปกเท่านั้น",
+      "**Don't** ใส่มุมโค้งให้การ์ด ปุ่ม ช่องกรอก ป้าย หรือแท่งกราฟ วงกลมสงวนไว้ให้โดนัท",
+      "**Don't** ใช้ `box-shadow` เพื่อยกแผ่นหรือกล่องโต้ตอบ",
+      "**Don't** เพิ่มการเคลื่อนไหวตอนโหลดให้องค์ประกอบอื่น การพิมพ์ยอดสุทธิเป็นจังหวะเดียวของแอป",
+      "**Don't** แสดงจำนวนเงินด้วย Sarabun หรือวางยอดชิดซ้ายในรายการ",
+      "**Don't** ใช้ `out` หรือ `warn` เพื่อตกแต่ง",
+      "**Don't** ทำหน้าเป็นตารางการ์ดขาวขนาดเท่ากันพร้อมไอคอนในกล่องสีพาสเทล"
+    ]
+  }
+}

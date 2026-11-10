@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-10T09:08:22.717Z",
+        "reason": "agent measured: .brand has 28px bottom padding above its rule on desktop, and at <=900px the rule and padding are both removed (computed border-bottom 0px)"
+      }
+    ]
+  }
+}

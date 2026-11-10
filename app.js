@@ -1,9 +1,10 @@
 const $ = id => document.getElementById(id);
-const money = n => '฿' + Number(n || 0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money = n => { const v=Number(n||0); return (v<0?'−':'')+'฿'+Math.abs(v).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}); };
+const mono = n => `<span class="num">${money(n)}</span>`;
 const dateText = d => d ? new Date(`${d}T12:00:00`).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}) : 'ไม่ทราบวันที่';
 const escapeHtml = x => String(x ?? '').replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let items = [], settings = { budgets: {}, categoryRules: [] }, page = 'dashboard', currentId = null, toastTimer, drilldown = null;
-let categoryWasEdited = false, suggestedRuleId = null;
+let categoryWasEdited = false, suggestedRuleId = null, printed = false;
 const pieSlices = { expense: [], income: [] };
 const categories = ['อาหารและเครื่องดื่ม','กาแฟ','ชาบู-ปิ้งย่าง','7-eleven','ของใช้ในบ้าน','เดินทาง','น้ำมันรถ','ช้อปปิ้ง','สุขภาพ','ที่พักและบิล','การศึกษา','เงินเดือน','อื่น ๆ'];
 
@@ -12,6 +13,7 @@ async function api(url,options) { const r=await fetch(url,options); const data=a
 async function load() {
   [items, settings] = await Promise.all([api('/api/items'), api('/api/settings')]);
   updateMonthOptions(); updateCategoryOptions(); render();
+  if(document.visibilityState==='visible'&&!printed){printed=true;document.body.classList.add('loaded');setTimeout(()=>document.body.classList.remove('loaded'),900);}
 }
 function monthText(month) { return new Date(month+'-01T12:00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'}); }
 function currentMonth() { return Finance.bangkokToday().slice(0,7); }
@@ -29,7 +31,15 @@ function updateCategoryOptions() {
   $('manageRulesBtn').textContent=`หมวดที่แอปจำ (${settings.categoryRules.length})`;
 }
 function filtered() { const month=$('monthFilter').value; return month==='all'?items.slice():Finance.monthRows(items,month); }
-function row(x) { const label=x.payee||x.note||({income:'รายรับ',expense:'รายจ่าย',transfer:'โอนบัญชีตัวเอง'}[x.type]); return `<div class="row" data-id="${x.id}"><div class="row-icon ${x.type}">${x.type==='income'?'↙':x.type==='transfer'?'⇄':'↗'}</div><div class="row-main"><strong>${escapeHtml(label)}${x.needsReview?'<span class="badge">ตรวจสอบ</span>':''}</strong><small>${escapeHtml(x.category||'อื่น ๆ')} · ${escapeHtml(x.originalName||'เพิ่มเอง')}</small></div><div class="row-date">${dateText(x.date)}</div><div class="row-amount ${x.type}">${x.type==='expense'?'−':x.type==='income'?'+':''}${money(x.amount)}</div></div>`; }
+const plain = n => money(n).replace('฿','');
+const ledgerHead = '<div class="row-head" aria-hidden="true"><span>วันที่</span><span>รายการ</span><span>รายจ่าย (บาท)</span><span>รายรับ (บาท)</span></div>';
+function row(x) {
+  const typeLabel={income:'รายรับ',expense:'รายจ่าย',transfer:'โอนบัญชีตัวเอง'}[x.type];
+  const label=x.payee||x.note||typeLabel;
+  const amounts=`<div class="row-amount expense">${x.type==='expense'?plain(x.amount):''}</div><div class="row-amount income">${x.type==='income'?plain(x.amount):''}</div>`;
+  const transfer=x.type==='transfer'?` · โอน ${mono(x.amount)}`:'';
+  return `<div class="row" data-id="${x.id}" role="button" tabindex="0" aria-label="${escapeHtml(label)} ${typeLabel} ${money(x.amount)}"><div class="row-date">${dateText(x.date)}</div><div class="row-main"><strong><span class="row-name">${escapeHtml(label)}</span>${x.needsReview?'<span class="badge">ตรวจสอบ</span>':''}</strong><small>${escapeHtml(x.category||'อื่น ๆ')}${transfer} · ${escapeHtml(x.originalName||'เพิ่มเอง')}</small></div>${amounts}</div>`;
+}
 function transactionRows(rows=filtered()) {
   const type=$('typeFilter').value;
   return rows.filter(x=>(type==='all'||x.type===type)&&(!drilldown?.category||(x.category||'อื่น ๆ')===drilldown.category)&&(!drilldown?.date||x.date===drilldown.date)&&(!drilldown?.dayLimit||Number(x.date?.slice(8))<=drilldown.dayLimit));
@@ -38,13 +48,16 @@ function render() {
   const rows=filtered().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.importedAt||'').localeCompare(a.importedAt||''));
   const income=rows.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0);
   const expense=rows.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0);
-  $('netAmount').textContent=money(income-expense);
+  const net=income-expense, netText=money(net), figure=$('netAmount');
+  figure.innerHTML=netText.replace(/[,.]/g,c=>`<i>${c}</i>`);
+  figure.classList.toggle('negative',net<0);
+  figure.style.setProperty('--n',(netText.length-(netText.match(/[,.]/g)||[]).length*.5).toFixed(1));
   $('incomeAmount').textContent=money(income);
   $('expenseAmount').textContent=money(expense);
   $('transactionCount').textContent=`${rows.length} รายการ`;
-  $('recentList').innerHTML=rows.length?rows.slice(0,5).map(row).join(''):empty('ยังไม่มีรายการ ลากรูปสลิปเข้ามาได้เลย');
+  $('recentList').innerHTML=rows.length?ledgerHead+rows.slice(0,5).map(row).join(''):empty('ยังไม่มีรายการ ลากรูปสลิปเข้ามาได้เลย');
   const list=transactionRows(rows);
-  $('transactionList').innerHTML=list.length?list.map(row).join(''):empty('ไม่พบรายการในช่วงที่เลือก');
+  $('transactionList').innerHTML=list.length?ledgerHead+list.map(row).join(''):empty('ไม่พบรายการในช่วงที่เลือก');
   $('listCount').textContent=`${list.length} รายการ`;
   renderDrilldown(list);
   renderCategories(rows); renderTrend(rows); renderPies(rows); renderReviewBanner(rows);
@@ -57,11 +70,11 @@ function renderDrilldown(list) {
   $('drilldownTitle').textContent=drilldown.category?`หมวดหมู่: ${drilldown.category}`:`วันที่ ${dateText(drilldown.date)}`;
   if(drilldown.category){
     const total=list.reduce((s,x)=>s+Number(x.amount||0),0);
-    $('drilldownSummary').textContent=`${list.length} รายการ · ยอดรวม ${money(total)}${drilldown.dayLimit?` · วันที่ 1–${drilldown.dayLimit}`:''}`;
+    $('drilldownSummary').innerHTML=`${list.length} รายการ · ยอดรวม ${mono(total)}${drilldown.dayLimit?` · วันที่ 1–${drilldown.dayLimit}`:''}`;
   }else{
     const income=list.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0);
     const expense=list.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0);
-    $('drilldownSummary').textContent=`${list.length} รายการ · รายรับ ${money(income)} · รายจ่าย ${money(expense)} (ไม่รวมเงินโอนบัญชีตัวเอง)`;
+    $('drilldownSummary').innerHTML=`${list.length} รายการ · รายรับ ${mono(income)} · รายจ่าย ${mono(expense)} (ไม่รวมเงินโอนบัญชีตัวเอง)`;
   }
 }
 function openDrilldown(filter) {
@@ -78,9 +91,9 @@ function showAllTransactions() {
   showPage('transactions');
   render();
 }
-function empty(t){return `<div class="empty"><span class="empty-icon">◫</span>${t}</div>`;}
-function renderReviewBanner(rows){const count=rows.filter(x=>x.needsReview).length;const banner=$('reviewBanner');banner.hidden=!count;if(count)banner.innerHTML=`<strong>มี ${count} รายการรอตรวจสอบ</strong><span>ยอดใน Dashboard รวมรายการเหล่านี้อยู่ กรุณาตรวจวันที่และจำนวนเงินก่อนใช้อ้างอิง</span><button id="reviewLink">ดูรายการ →</button>`;const link=$('reviewLink');if(link)link.onclick=showAllTransactions;}
-function renderCategories(rows){const sums=Object.create(null); for(const x of rows) if(x.type==='expense'&&x.amount) sums[x.category||'อื่น ๆ']=(sums[x.category||'อื่น ๆ']||0)+Number(x.amount); const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,6); const max=sorted[0]?.[1]||1; $('categoryChart').innerHTML=sorted.length?sorted.map(([name,value],i)=>`<button type="button" class="cat-row category-link" data-category="${escapeHtml(name)}" data-type="expense" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><div class="cat-top"><span>${escapeHtml(name)}</span><strong>${money(value)}</strong></div><div class="track"><div class="fill" style="width:${value/max*100}%;background:${['#42b17f','#7bc3a0','#add5b5','#d3dcad','#e2cfaf','#c8d9d0'][i]}"></div></div></button>`).join(''):empty('ยังไม่มีรายจ่าย');}
+function empty(t){return `<div class="empty">${t}</div>`;}
+function renderReviewBanner(rows){const count=rows.filter(x=>x.needsReview).length;const banner=$('reviewBanner');banner.hidden=!count;if(count)banner.innerHTML=`<strong>มี ${count} รายการรอตรวจสอบ</strong><span>ยอดใน Dashboard รวมรายการเหล่านี้อยู่ กรุณาตรวจวันที่และจำนวนเงินก่อนใช้อ้างอิง</span><button id="reviewLink">ดูรายการ<span class="ico ico-arrow" aria-hidden="true"></span></button>`;const link=$('reviewLink');if(link)link.onclick=showAllTransactions;}
+function renderCategories(rows){const sums=Object.create(null); for(const x of rows) if(x.type==='expense'&&x.amount) sums[x.category||'อื่น ๆ']=(sums[x.category||'อื่น ๆ']||0)+Number(x.amount); const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,6); const max=sorted[0]?.[1]||1; $('categoryChart').innerHTML=sorted.length?sorted.map(([name,value])=>`<button type="button" class="cat-row category-link" data-category="${escapeHtml(name)}" data-type="expense" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><div class="cat-top"><span>${escapeHtml(name)}</span><strong>${money(value)}</strong></div><div class="track"><div class="fill" style="width:${value/max*100}%"></div></div></button>`).join(''):empty('ยังไม่มีรายจ่าย');}
 function budgetMonth() { return $('monthFilter').value==='all'?currentMonth():$('monthFilter').value; }
 function budgetPercent(percent) { return (Math.floor(percent*10)/10).toLocaleString('th-TH',{maximumFractionDigits:1}); }
 function renderBudgets() {
@@ -90,28 +103,28 @@ function renderBudgets() {
   $('editBudgetBtn').textContent=statuses.length?'แก้ไขงบ':'ตั้งงบ';
   const alerts=statuses.filter(x=>x.status!=='normal');
   $('budgetAlerts').hidden=!alerts.length;
-  $('budgetAlerts').innerHTML=alerts.map(x=>`<div class="budget-alert ${x.status}">${escapeHtml(x.category)}: ${x.remaining<0?`เกินงบ ${money(-x.remaining)}`:x.remaining===0?'ใช้ครบงบแล้ว':`ใกล้ครบงบ (${budgetPercent(x.percent)}%)`}</div>`).join('');
+  $('budgetAlerts').innerHTML=alerts.map(x=>`<div class="budget-alert ${x.status}">${escapeHtml(x.category)}: ${x.remaining<0?`เกินงบ ${mono(-x.remaining)}`:x.remaining===0?'ใช้ครบงบแล้ว':`ใกล้ครบงบ (${budgetPercent(x.percent)}%)`}</div>`).join('');
   if(!statuses.length){
     $('budgetOverview').innerHTML='';
-    $('budgetList').innerHTML='<div class="feature-empty"><span class="feature-empty-icon">◷</span><strong>ให้เงินแต่ละหมวดมีขอบเขต</strong><p>ตั้งงบแล้วดูยอดที่ใช้และเงินที่เหลือได้ที่นี่</p><button class="primary" id="startBudgetBtn">＋ ตั้งงบ</button></div>';
+    $('budgetList').innerHTML='<div class="feature-empty"><strong>ให้เงินแต่ละหมวดมีขอบเขต</strong><p>ตั้งงบแล้วดูยอดที่ใช้และเงินที่เหลือได้ที่นี่</p><button class="primary" id="startBudgetBtn"><span class="ico ico-plus" aria-hidden="true"></span>ตั้งงบ</button></div>';
     $('budgetFootnote').textContent='เตือนบนหน้านี้เมื่อใช้ถึง 80% · ไม่นับเงินโอนบัญชีตัวเอง';
     return;
   }
   const totalLimit=statuses.reduce((sum,x)=>sum+Math.round(x.limit*100),0)/100;
   const totalSpent=statuses.reduce((sum,x)=>sum+Math.round(x.spent*100),0)/100;
   $('budgetOverview').innerHTML=`<div class="budget-overview"><div><small>ใช้ในหมวดที่ตั้งงบ</small><strong>${money(totalSpent)}</strong></div><div><small>งบรวมของหมวดเหล่านี้</small><strong>${money(totalLimit)}</strong></div></div>`;
-  $('budgetList').innerHTML=statuses.map(x=>`<button type="button" class="budget-row ${x.status}" data-category="${escapeHtml(x.category)}" data-month="${month}" aria-label="ดูรายจ่ายหมวด ${escapeHtml(x.category)}"><div class="budget-row-top"><strong>${escapeHtml(x.category)}</strong><span>${budgetPercent(x.percent)}%</span></div><div class="track"><div class="fill" style="width:${Math.min(100,x.percent)}%"></div></div><div class="budget-row-bottom"><span>${money(x.spent)} / ${money(x.limit)}</span><strong>${x.remaining<0?`เกิน ${money(-x.remaining)}`:`เหลือ ${money(x.remaining)}`}</strong></div></button>`).join('');
+  $('budgetList').innerHTML=statuses.map(x=>`<button type="button" class="budget-row ${x.status}" data-category="${escapeHtml(x.category)}" data-month="${month}" aria-label="ดูรายจ่ายหมวด ${escapeHtml(x.category)}"><div class="budget-row-top"><strong>${escapeHtml(x.category)}</strong><span>${budgetPercent(x.percent)}%</span></div><div class="track"><div class="fill" style="width:${Math.min(100,x.percent)}%"></div></div><div class="budget-row-bottom"><span>${mono(x.spent)} / ${mono(x.limit)}</span><strong>${x.remaining<0?`เกิน ${mono(-x.remaining)}`:`เหลือ ${mono(x.remaining)}`}</strong></div></button>`).join('');
   const unbudgeted=Math.round((Finance.totals(rows).expense-totalSpent)*100)/100;
-  $('budgetFootnote').textContent=`${unbudgeted>0?`รายจ่ายหมวดที่ยังไม่ตั้งงบ ${money(unbudgeted)} · `:''}ไม่นับเงินโอนบัญชีตัวเอง${rows.some(x=>x.type==='expense'&&x.needsReview)?' · รวมรายการรอตรวจสอบ':''}`;
+  $('budgetFootnote').innerHTML=`${unbudgeted>0?`รายจ่ายหมวดที่ยังไม่ตั้งงบ ${mono(unbudgeted)} · `:''}ไม่นับเงินโอนบัญชีตัวเอง${rows.some(x=>x.type==='expense'&&x.needsReview)?' · รวมรายการรอตรวจสอบ':''}`;
 }
-function changeText(delta) { return delta===0?'เท่าเดิม':`${delta>0?'เพิ่ม':'ลด'} ${money(Math.abs(delta))}`; }
+function changeText(delta) { return delta===0?'เท่าเดิม':`${delta>0?'เพิ่ม':'ลด'} ${mono(Math.abs(delta))}`; }
 function renderComparison() {
   const comparison=Finance.compareMonths(items,$('monthFilter').value);
   $('comparisonChanges').innerHTML='';
   $('comparisonFootnote').textContent='';
   if(!comparison){
     $('comparisonSubtitle').textContent='เลือกเดือนเพื่อดูว่าเงินเข้าออกเปลี่ยนไปอย่างไร';
-    $('comparisonSummary').innerHTML='<div class="feature-empty"><span class="feature-empty-icon">↗</span><strong>เห็นความเปลี่ยนแปลงทีละเดือน</strong><p>ดูยอดและหมวดที่เพิ่มหรือลด พร้อมกดดูรายการ</p><button class="secondary" id="chooseComparisonMonthBtn">ดูเดือนล่าสุดที่มีรายการ</button></div>';
+    $('comparisonSummary').innerHTML='<div class="feature-empty"><strong>เห็นความเปลี่ยนแปลงทีละเดือน</strong><p>ดูยอดและหมวดที่เพิ่มหรือลด พร้อมกดดูรายการ</p><button class="secondary" id="chooseComparisonMonthBtn">ดูเดือนล่าสุดที่มีรายการ</button></div>';
     return;
   }
   const {month,previousMonth,partial,dayLimit,previousDayLimit,current,previous}=comparison;
@@ -119,21 +132,23 @@ function renderComparison() {
   $('comparisonFootnote').textContent='จากรายการที่บันทึก · ไม่นับเงินโอนบัญชีตัวเอง'+(current.reviewCount+previous.reviewCount>0?' · มีรายการรอตรวจสอบในช่วงที่เทียบ':'');
   if(comparison.future||!comparison.hasCurrent||!comparison.hasPrevious){
     const message=comparison.future?'เดือนที่เลือกยังมาไม่ถึง':!comparison.hasCurrent?'ยังไม่มีรายรับหรือรายจ่ายในช่วงวันที่ของเดือนที่เลือก':`ยังไม่มีข้อมูลรายรับหรือรายจ่ายของ ${monthText(previousMonth)} ในช่วงที่เทียบ`;
-    $('comparisonSummary').innerHTML=`<div class="feature-empty compact"><span class="feature-empty-icon">◫</span><strong>${escapeHtml(message)}</strong><p>เมื่อมีข้อมูลทั้งสองช่วง แอปจะแสดงยอดที่เปลี่ยนไป</p></div>`;
+    $('comparisonSummary').innerHTML=`<div class="feature-empty compact"><strong>${escapeHtml(message)}</strong><p>เมื่อมีข้อมูลทั้งสองช่วง แอปจะแสดงยอดที่เปลี่ยนไป</p></div>`;
     return;
   }
   const metrics=[['รายรับ','income'],['รายจ่าย','expense'],['เงินสุทธิ','net']];
+  const scaleMax=Math.max(1,...metrics.flatMap(([,key])=>[Math.abs(current[key]),Math.abs(previous[key])]));
+  const scaleBar=(value,cls)=>`<i class="scale ${cls}${value<0?' neg':''}" style="width:${Math.max(1,Math.abs(value)/scaleMax*100)}%" aria-hidden="true"></i>`;
   $('comparisonSummary').innerHTML=`<div class="comparison-metrics">${metrics.map(([label,key])=>{
     const delta=Math.round((current[key]-previous[key])*100)/100;
     const tone=delta===0?'neutral':((key==='expense'?delta<0:delta>0)?'positive':'negative');
-    return `<div class="comparison-metric"><small>${label}</small><strong>${money(current[key])}</strong><span class="${tone}">${changeText(delta)}</span><small>เดือนก่อน ${money(previous[key])}</small></div>`;
+    return `<div class="comparison-metric"><small>${label}</small><strong>${money(current[key])}</strong>${scaleBar(current[key],'now')}<small class="prev-line">เดือนก่อน ${mono(previous[key])}</small>${scaleBar(previous[key],'prev')}<span class="tone ${tone}">${changeText(delta)}</span></div>`;
   }).join('')}</div>`;
   const changes=comparison.changes.slice(0,6);
-  $('comparisonChanges').innerHTML=changes.length?`<div class="changes-heading">หมวดรายจ่ายที่เปลี่ยนมากที่สุด</div>${changes.map(x=>`<div class="comparison-row"><div class="comparison-row-top"><strong>${escapeHtml(x.category)}</strong><span class="${x.delta>0?'negative':'positive'}">${changeText(x.delta)}</span></div><div class="comparison-row-detail">${x.percent===null?'เดือนก่อนไม่มีรายจ่ายหมวดนี้':`${Math.abs(x.percent).toFixed(1)}% ${x.delta>0?'เพิ่มขึ้น':'ลดลง'}`}</div><div class="comparison-row-actions"><button type="button" class="comparison-link" data-category="${escapeHtml(x.category)}" data-month="${month}" ${dayLimit?`data-day-limit="${dayLimit}"`:''}>เดือนที่เลือก ${money(x.current)} →</button><button type="button" class="comparison-link" data-category="${escapeHtml(x.category)}" data-month="${previousMonth}" ${previousDayLimit?`data-day-limit="${previousDayLimit}"`:''}>เดือนก่อน ${money(x.previous)} →</button></div></div>`).join('')}`:'<p class="unchanged-note">ยอดรายจ่ายแต่ละหมวดเท่ากับเดือนก่อน</p>';
+  $('comparisonChanges').innerHTML=changes.length?`<div class="changes-heading">หมวดรายจ่ายที่เปลี่ยนมากที่สุด</div><div class="comparison-head" aria-hidden="true"><span>หมวด</span><span>เดือนที่เลือก</span><span>เดือนก่อน</span><span>เปลี่ยน</span></div>${changes.map(x=>`<div class="comparison-row"><div class="comparison-row-top"><strong>${escapeHtml(x.category)}</strong><small>${x.percent===null?'เดือนก่อนไม่มีรายจ่ายหมวดนี้':`${Math.abs(x.percent).toFixed(1)}% ${x.delta>0?'เพิ่มขึ้น':'ลดลง'}`}</small></div><button type="button" class="comparison-link num" data-label="เดือนที่เลือก" aria-label="ดูรายการหมวด ${escapeHtml(x.category)} เดือนที่เลือก ${money(x.current)}" data-category="${escapeHtml(x.category)}" data-month="${month}" ${dayLimit?`data-day-limit="${dayLimit}"`:''}>${money(x.current)}</button><button type="button" class="comparison-link num" data-label="เดือนก่อน" aria-label="ดูรายการหมวด ${escapeHtml(x.category)} เดือนก่อน ${money(x.previous)}" data-category="${escapeHtml(x.category)}" data-month="${previousMonth}" ${previousDayLimit?`data-day-limit="${previousDayLimit}"`:''}>${money(x.previous)}</button><span class="comparison-delta ${x.delta>0?'negative':'positive'}" data-label="เปลี่ยน">${changeText(x.delta)}</span></div>`).join('')}`:'<p class="unchanged-note">ยอดรายจ่ายแต่ละหมวดเท่ากับเดือนก่อน</p>';
 }
 function addBudgetRow(category='',amount='') {
   const row=document.createElement('div'); row.className='budget-edit-row';
-  row.innerHTML=`<label>หมวดหมู่<input class="budget-category" list="categories" maxlength="80" value="${escapeHtml(category)}" placeholder="เลือกหรือพิมพ์หมวด" required></label><label>งบ (บาท)<input class="budget-amount" type="number" min="0.01" max="1000000000" step="0.01" value="${escapeHtml(amount)}" placeholder="เช่น 1500" required></label><button type="button" class="remove-budget-row" aria-label="ลบหมวดงบ">×</button>`;
+  row.innerHTML=`<label>หมวดหมู่<input class="budget-category" list="categories" maxlength="80" value="${escapeHtml(category)}" placeholder="เลือกหรือพิมพ์หมวด" required></label><label>งบ (บาท)<input class="budget-amount" type="number" min="0.01" max="1000000000" step="0.01" value="${escapeHtml(amount)}" placeholder="เช่น 1500" required></label><button type="button" class="remove-budget-row" aria-label="ลบหมวดงบ"><span class="ico ico-close" aria-hidden="true"></span></button>`;
   row.querySelector('button').onclick=()=>row.remove();
   $('budgetEditor').appendChild(row);
 }
@@ -163,7 +178,7 @@ function updateMemoryHint(allowSuggestion=false) {
   $('categoryHint').textContent=show?`${learned?'หมวดนี้มาจากที่แอปจำ':'แอปจำไว้สำหรับรายการใหม่'}: ${rule.category}`:learned?'หมวดนี้มาจากที่คุณเคยแก้ไว้':'';
 }
 function renderRules() {
-  $('rulesList').innerHTML=settings.categoryRules.length?settings.categoryRules.map(rule=>`<div class="rule-row"><div><strong>${escapeHtml(rule.payee)}</strong><small>${rule.type==='income'?'รายรับ':'รายจ่าย'} → ${escapeHtml(rule.category)}</small></div><button type="button" class="secondary forget-rule" data-rule-id="${escapeHtml(rule.id)}">ลืมหมวดนี้</button></div>`).join(''):'<div class="feature-empty compact"><strong>ยังไม่มีหมวดที่จำไว้</strong><p>แก้หมวดในรายการที่มีชื่อผู้รับ และเปิดตัวเลือกจำหมวดไว้</p></div>';
+  $('rulesList').innerHTML=settings.categoryRules.length?settings.categoryRules.map(rule=>`<div class="rule-row"><div><strong>${escapeHtml(rule.payee)}</strong><small>${rule.type==='income'?'รายรับ':'รายจ่าย'} <span class="ico ico-arrow" aria-hidden="true"></span> ${escapeHtml(rule.category)}</small></div><button type="button" class="secondary forget-rule" data-rule-id="${escapeHtml(rule.id)}">ลืมหมวดนี้</button></div>`).join(''):'<div class="feature-empty compact"><strong>ยังไม่มีหมวดที่จำไว้</strong><p>แก้หมวดในรายการที่มีชื่อผู้รับ และเปิดตัวเลือกจำหมวดไว้</p></div>';
 }
 function renderPies(rows){renderPie('expensePie',rows,'expense');renderPie('incomePie',rows,'income');}
 function renderPie(target,rows,type){
@@ -173,13 +188,13 @@ function renderPie(target,rows,type){
   if(!entries.length){pieSlices[type]=[];$(target).innerHTML=empty(type==='income'?'ยังไม่มีรายรับในช่วงนี้':'ยังไม่มีรายจ่ายในช่วงนี้');return;}
   const total=entries.reduce((s,x)=>s+x[1],0);
   pieSlices[type]=entries.map(([category,value])=>({category,share:value/total}));
-  const colors=['#0d8060','#50b68a','#91cfa8','#d4a164','#e7c38c','#899ad1','#b7a0d1','#d58d8b','#a9b5a6','#d0d8bd'];
+  const colors=['#0a3b2d','#8fb5a3','#2f6b57','#c9d9d0','#55695f','#a9b6ae','#1d5644','#dfe7e2','#3b4a43','#7f978b'];
   let start=0;
   const segments=entries.map(([name,value],i)=>{const end=start+value/total*100;const part=`${colors[i%colors.length]} ${start.toFixed(3)}% ${end.toFixed(3)}%`;start=end;return part;});
   const legend=entries.map(([name,value],i)=>`<button type="button" class="pie-legend-row category-link" data-category="${escapeHtml(name)}" data-type="${type}" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><span class="pie-dot" style="background:${colors[i%colors.length]}"></span><span class="pie-name">${escapeHtml(name)}</span><strong>${(value/total*100).toFixed(1)}%</strong><small>${money(value)}</small></button>`).join('');
   $(target).innerHTML=`<div class="pie-content"><div class="donut" data-type="${type}" title="คลิกส่วนของวงกลมเพื่อดูรายการ" role="img" aria-label="${type==='income'?'รายรับ':'รายจ่าย'}ตามหมวดหมู่" style="background:conic-gradient(${segments.join(',')})"><div class="donut-hole"><small>รวม</small><strong>${money(total)}</strong></div></div><div class="pie-legend">${legend}</div></div>`;
 }
-function renderTrend(rows){ const dates=[...new Set(rows.map(x=>x.date).filter(Boolean))].sort().slice(-14); if(!dates.length){$('trendChart').innerHTML=empty('กราฟจะแสดงเมื่อมีรายการ');return;} const sums=dates.map(d=>({d,income:rows.filter(x=>x.date===d&&x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense:rows.filter(x=>x.date===d&&x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0)})); const max=Math.max(1,...sums.flatMap(x=>[x.income,x.expense])); $('trendChart').innerHTML=sums.map(x=>`<div class="chart-col" data-date="${x.d}" role="button" tabindex="0" aria-label="ดูรายการวันที่ ${dateText(x.d)}" title="${dateText(x.d)} · รายรับ ${money(x.income)} · รายจ่าย ${money(x.expense)}"><div class="bars"><div class="bar" style="height:${Math.max(2,x.income/max*90)}%"></div><div class="bar out" style="height:${Math.max(2,x.expense/max*90)}%"></div></div><div class="chart-label">${Number(x.d.slice(-2))}</div></div>`).join(''); }
+function renderTrend(rows){ const dates=[...new Set(rows.map(x=>x.date).filter(Boolean))].sort().slice(-14); if(!dates.length){$('trendChart').innerHTML=empty('กราฟจะแสดงเมื่อมีรายการ');return;} const sums=dates.map(d=>({d,income:rows.filter(x=>x.date===d&&x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0),expense:rows.filter(x=>x.date===d&&x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0)})); const max=Math.max(1,...sums.flatMap(x=>[x.income,x.expense])); $('trendChart').innerHTML=`<div class="chart-ref" aria-hidden="true">${mono(max)}</div>`+sums.map(x=>`<div class="chart-col" data-date="${x.d}" role="button" tabindex="0" aria-label="ดูรายการวันที่ ${dateText(x.d)}" title="${dateText(x.d)} · รายรับ ${money(x.income)} · รายจ่าย ${money(x.expense)}"><div class="bars"><div class="bar" style="height:${Math.max(2,x.income/max*90)}%"></div><div class="bar out" style="height:${Math.max(2,x.expense/max*90)}%"></div></div><div class="chart-label">${Number(x.d.slice(-2))}</div></div>`).join(''); }
 function showPage(next){page=next;$('dashboardPage').hidden=next!=='dashboard';$('transactionsPage').hidden=next!=='transactions';$('pageTitle').textContent=next==='dashboard'?'ภาพรวมการเงิน':'รายการทั้งหมด';$('pageSubtitle').textContent=next==='dashboard'?'ดูเงินเข้าออกได้ง่าย ๆ จากรูปสลิปของคุณ':'ค้นหา ตรวจสอบ และแก้ไขรายการได้ที่นี่';document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.page===next));}
 function openItem(id) {
   const x=items.find(z=>z.id===id); currentId=id||null; categoryWasEdited=false; suggestedRuleId=null;
@@ -237,7 +252,7 @@ document.body.addEventListener('click',e=>{
     for(const slice of pieSlices[donut.dataset.type]){cumulative+=slice.share;if(share<=cumulative+1e-6){openDrilldown({category:slice.category,type:donut.dataset.type});break;}}
   }
 });
-document.body.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.chart-col[data-date]')){e.preventDefault();openDrilldown({date:e.target.dataset.date});}});
+document.body.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.matches('.chart-col[data-date]')){e.preventDefault();openDrilldown({date:e.target.dataset.date});}else if(e.target.matches('.row[data-id]')){e.preventDefault();openItem(e.target.dataset.id);}});
 $('itemForm').onsubmit=async e=>{
   e.preventDefault();
   const body={date:$('fieldDate').value,amount:$('fieldAmount').value,type:$('fieldType').value,

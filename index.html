@@ -5,29 +5,38 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>กระเป๋าของฉัน</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="preload" href="/assets/fonts/sarabun-400-thai.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/chivo-mono-400_700-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="shell">
   <aside class="sidebar">
-    <div class="brand"><img class="brand-logo" src="/assets/logo.svg" alt=""><div>กระเป๋าของฉัน<small>PERSONAL FINANCE</small></div></div>
-    <nav><button class="nav active" data-page="dashboard">▦ <span>ภาพรวม</span></button><button class="nav" data-page="transactions">☰ <span>รายการทั้งหมด</span></button></nav>
-    <div class="side-bottom">ข้อมูลเก็บไว้บนคอมเครื่องนี้<br><span class="local-dot"></span> Local &amp; private</div>
+    <div class="brand"><span class="brand-name">กระเป๋า<br>ของฉัน</span><small>PERSONAL FINANCE</small></div>
+    <nav><button class="nav active" data-page="dashboard"><span>ภาพรวม</span></button><button class="nav" data-page="transactions"><span>รายการทั้งหมด</span></button></nav>
+    <div class="side-bottom">ข้อมูลเก็บไว้บนคอมเครื่องนี้<br><span class="local-dot"></span>Local &amp; private</div>
   </aside>
   <main>
     <header>
-      <div><div class="eyebrow">YOUR MONEY, CLEARLY</div><h1 id="pageTitle">ภาพรวมการเงิน</h1><p class="subtitle" id="pageSubtitle">ดูเงินเข้าออกได้ง่าย ๆ จากรูปสลิปของคุณ</p></div>
-      <div class="header-actions"><select id="monthFilter" aria-label="เลือกเดือน"></select><button class="primary" id="uploadBtn">＋ เพิ่มรูปสลิป</button></div>
+      <div><h1 id="pageTitle">ภาพรวมการเงิน</h1><p class="subtitle" id="pageSubtitle">ดูเงินเข้าออกได้ง่าย ๆ จากรูปสลิปของคุณ</p></div>
+      <div class="header-actions"><select id="monthFilter" aria-label="เลือกเดือน"></select><button class="primary" id="uploadBtn"><span class="ico ico-plus" aria-hidden="true"></span>เพิ่มรูปสลิป</button></div>
     </header>
     <section id="dashboardPage">
       <div id="reviewBanner" class="review-banner" hidden></div>
-      <div class="hero"><div><div class="hero-label">เงินสุทธิในช่วงที่เลือก</div><div class="hero-number" id="netAmount">฿0.00</div><div class="hero-note">คำนวณจากรายรับ − รายจ่าย (ไม่รวมเงินโอนบัญชีตัวเอง)</div></div><div class="hero-decoration">฿</div></div>
-      <div class="stats">
-        <div class="stat"><div class="stat-icon income">↙</div><div><span>รายรับ</span><strong id="incomeAmount">฿0.00</strong></div></div>
-        <div class="stat"><div class="stat-icon expense">↗</div><div><span>รายจ่าย</span><strong id="expenseAmount">฿0.00</strong></div></div>
-        <div class="stat"><div class="stat-icon count">▤</div><div><span>จำนวนรายการ</span><strong id="transactionCount">0 รายการ</strong></div></div>
+      <div class="band">
+        <div class="band-net">
+          <div class="band-label">เงินสุทธิในช่วงที่เลือก</div>
+          <div class="band-figure" id="netAmount">฿0.00</div>
+          <div class="band-note">คำนวณจากรายรับ − รายจ่าย (ไม่รวมเงินโอนบัญชีตัวเอง)</div>
+        </div>
+        <dl class="band-cols">
+          <div><dt>รายรับ</dt><dd id="incomeAmount">฿0.00</dd></div>
+          <div><dt>รายจ่าย</dt><dd id="expenseAmount">฿0.00</dd></div>
+          <div><dt>จำนวนรายการ</dt><dd id="transactionCount">0 รายการ</dd></div>
+        </dl>
       </div>
-      <div class="planning-grid">
+      <div class="split">
+        <section class="card recent"><div class="card-head"><div><h2>รายการล่าสุด</h2><p>กดรายการเพื่อดูหรือแก้ไข</p></div><button class="text-button" id="showAllBtn">ดูทั้งหมด<span class="ico ico-arrow" aria-hidden="true"></span></button></div><div id="recentList" class="ledger"></div></section>
         <section class="card budget-card">
           <div class="card-head"><div><h2>งบรายเดือน</h2><p id="budgetSubtitle"></p></div><button class="secondary" id="editBudgetBtn">ตั้งงบ</button></div>
           <div id="budgetOverview"></div>
@@ -35,26 +44,27 @@
           <div id="budgetList" class="budget-list"></div>
           <p id="budgetFootnote" class="feature-footnote"></p>
         </section>
-        <section class="card insights-card">
-          <div class="card-head"><div><h2>เดือนนี้เปลี่ยนอะไร</h2><p id="comparisonSubtitle">เปรียบเทียบรายรับและรายจ่ายกับเดือนก่อน</p></div><span class="feature-icon" aria-hidden="true">↗</span></div>
+      </div>
+      <section class="card insights-card">
+        <div class="card-head"><div><h2>เดือนนี้เปลี่ยนอะไร</h2><p id="comparisonSubtitle">เปรียบเทียบรายรับและรายจ่ายกับเดือนก่อน</p></div></div>
+        <div class="comparison-body">
           <div id="comparisonSummary"></div>
           <div id="comparisonChanges" class="comparison-changes"></div>
-          <p id="comparisonFootnote" class="feature-footnote"></p>
-        </section>
-      </div>
-      <div class="grid">
-        <section class="card chart-card"><div class="card-head"><div><h2>เงินเข้าออก</h2><p>ย้อนหลังตามวันที่ทำรายการ</p></div><div class="legend"><span class="lg-in"></span> รายรับ <span class="lg-out"></span> รายจ่าย</div></div><div id="trendChart" class="trend-chart"></div></section>
+        </div>
+        <p id="comparisonFootnote" class="feature-footnote"></p>
+      </section>
+      <div class="split">
+        <section class="card chart-card"><div class="card-head"><div><h2>เงินเข้าออก</h2><p>ย้อนหลังตามวันที่ทำรายการ</p></div><div class="legend"><span class="lg-in"></span>รายรับ <span class="lg-out"></span>รายจ่าย</div></div><div id="trendChart" class="trend-chart"></div></section>
         <section class="card"><div class="card-head"><div><h2>หมวดที่ใช้มากที่สุด</h2><p>6 อันดับแรกของช่วงที่เลือก</p></div></div><div id="categoryChart" class="category-list"></div></section>
       </div>
       <div class="pie-grid">
         <section class="card"><div class="card-head"><div><h2>รายจ่ายตามหมวดหมู่</h2><p>สัดส่วนของรายจ่ายในช่วงที่เลือก</p></div></div><div id="expensePie"></div></section>
         <section class="card"><div class="card-head"><div><h2>รายรับตามหมวดหมู่</h2><p>สัดส่วนของรายรับในช่วงที่เลือก</p></div></div><div id="incomePie"></div></section>
       </div>
-      <section class="card recent"><div class="card-head"><div><h2>รายการล่าสุด</h2><p>กดรายการเพื่อดูหรือแก้ไข</p></div><button class="text-button" id="showAllBtn">ดูทั้งหมด →</button></div><div id="recentList"></div></section>
     </section>
     <section id="transactionsPage" hidden>
-      <div class="list-toolbar"><div><h2>รายการทั้งหมด</h2><p id="listCount">0 รายการ</p></div><div class="toolbar-actions"><select id="typeFilter" aria-label="ประเภทรายการ"><option value="all">ทุกประเภท</option><option value="expense">รายจ่าย</option><option value="income">รายรับ</option><option value="transfer">โอนบัญชีตัวเอง</option></select><button class="secondary" id="manageRulesBtn">หมวดที่แอปจำ</button><button class="secondary" id="addManualBtn">＋ เพิ่มเอง</button><button class="secondary" id="exportBtn">↓ ส่งออก CSV</button></div></div>
-      <div id="drilldownBar" class="drilldown-bar" hidden><div><strong id="drilldownTitle"></strong><span id="drilldownSummary"></span></div><div class="drilldown-actions"><button type="button" id="clearDrilldownBtn">ดูรายการทั้งหมด</button><button type="button" id="backDashboardBtn">← กลับภาพรวม</button></div></div><div id="transactionList" class="card table-card"></div>
+      <div class="list-toolbar"><div><h2>รายการทั้งหมด</h2><p id="listCount">0 รายการ</p></div><div class="toolbar-actions"><select id="typeFilter" aria-label="ประเภทรายการ"><option value="all">ทุกประเภท</option><option value="expense">รายจ่าย</option><option value="income">รายรับ</option><option value="transfer">โอนบัญชีตัวเอง</option></select><button class="secondary" id="manageRulesBtn">หมวดที่แอปจำ</button><button class="secondary" id="addManualBtn"><span class="ico ico-plus" aria-hidden="true"></span>เพิ่มเอง</button><button class="secondary" id="exportBtn"><span class="ico ico-download" aria-hidden="true"></span>ส่งออก CSV</button></div></div>
+      <div id="drilldownBar" class="drilldown-bar" hidden><div><strong id="drilldownTitle"></strong><span id="drilldownSummary"></span></div><div class="drilldown-actions"><button type="button" id="clearDrilldownBtn">ดูรายการทั้งหมด</button><button type="button" id="backDashboardBtn"><span class="ico ico-arrow back" aria-hidden="true"></span>กลับภาพรวม</button></div></div><div id="transactionList" class="card table-card ledger"></div>
     </section>
   </main>
 </div>
@@ -63,7 +73,7 @@
 <div id="toast" class="toast" role="status" hidden></div>
 <dialog id="itemDialog" aria-labelledby="dialogTitle">
   <form method="dialog" id="itemForm">
-    <div class="dialog-head"><div><div class="eyebrow">TRANSACTION</div><h2 id="dialogTitle">ตรวจรายการ</h2></div><button type="button" class="close" id="closeDialog" aria-label="ปิดรายละเอียด">×</button></div>
+    <div class="dialog-head"><h2 id="dialogTitle">ตรวจรายการ</h2><button type="button" class="close" id="closeDialog" aria-label="ปิดรายละเอียด"><span class="ico ico-close" aria-hidden="true"></span></button></div>
     <div class="dialog-content">
       <div class="image-pane" id="imagePane"></div>
       <div class="fields">
@@ -83,19 +93,19 @@
 </dialog>
 <dialog id="budgetDialog" class="compact-dialog" aria-labelledby="budgetDialogTitle">
   <form id="budgetForm">
-    <div class="dialog-head"><div><div class="eyebrow">MONTHLY BUDGET</div><h2 id="budgetDialogTitle">ตั้งงบรายเดือน</h2></div><button type="button" class="close" id="closeBudgetDialog" aria-label="ปิดตั้งงบ">×</button></div>
+    <div class="dialog-head"><h2 id="budgetDialogTitle">ตั้งงบรายเดือน</h2><button type="button" class="close" id="closeBudgetDialog" aria-label="ปิดตั้งงบ"><span class="ico ico-close" aria-hidden="true"></span></button></div>
     <div class="budget-dialog-body">
       <label class="month-label">เดือนที่ต้องการตั้งงบ<input id="budgetMonthInput" type="month" required min="2000-01" max="2100-12"></label>
       <p class="field-help">ตั้งเฉพาะหมวดที่อยากควบคุม เตือนเมื่อใช้ถึง 80% ของงบ</p>
       <div id="budgetEditor" class="budget-editor"></div>
-      <button type="button" class="text-button" id="addBudgetRowBtn">＋ เพิ่มหมวด</button>
+      <button type="button" class="text-button" id="addBudgetRowBtn"><span class="ico ico-plus" aria-hidden="true"></span>เพิ่มหมวด</button>
       <p id="budgetFormError" class="form-error" role="alert" hidden></p>
     </div>
     <div class="dialog-actions"><span class="field-help">ลบหมวดออกเพื่อยกเลิกงบของหมวดนั้น</span><div class="spacer"></div><button type="button" class="secondary" id="cancelBudgetBtn">ยกเลิก</button><button type="submit" class="primary" id="saveBudgetBtn">บันทึกงบ</button></div>
   </form>
 </dialog>
 <dialog id="rulesDialog" class="compact-dialog" aria-labelledby="rulesDialogTitle">
-  <div class="dialog-head"><div><div class="eyebrow">REMEMBERED CATEGORIES</div><h2 id="rulesDialogTitle">หมวดที่แอปจำ</h2></div><button type="button" class="close" id="closeRulesDialog" aria-label="ปิดหมวดที่แอปจำ">×</button></div>
+  <div class="dialog-head"><h2 id="rulesDialogTitle">หมวดที่แอปจำ</h2><button type="button" class="close" id="closeRulesDialog" aria-label="ปิดหมวดที่แอปจำ"><span class="ico ico-close" aria-hidden="true"></span></button></div>
   <div class="rules-dialog-body"><p class="field-help">ใช้กับรายการใหม่ของผู้รับ / ร้านค้าเดิมและประเภทเดียวกัน ลบความจำได้โดยรายการเก่ายังคงเดิม</p><div id="rulesList"></div></div>
 </dialog>
 <datalist id="categories"></datalist>
@@ -103,4 +113,3 @@
 <script src="/app.js"></script>
 </body>
 </html>
-

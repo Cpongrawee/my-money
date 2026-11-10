@@ -161,7 +161,14 @@ const server = http.createServer(async (req,res) => {
       res.writeHead(200,{'Content-Type':imgMatch[1].endsWith('.png')?'image/png':imgMatch[1].endsWith('.webp')?'image/webp':'image/jpeg','Cache-Control':'private, max-age=3600'});
       return fs.createReadStream(file).pipe(res);
     }
-    const files = { '/':'index.html','/app.js':'app.js','/finance.js':'finance.js','/style.css':'style.css','/assets/logo.svg':'assets/logo.svg','/assets/hero-pattern.svg':'assets/hero-pattern.svg' };
+    const fontMatch = url.pathname.match(/^\/assets\/fonts\/([a-z0-9_-]+\.woff2)$/);
+    if (req.method === 'GET' && fontMatch) {
+      const file = path.join(ROOT,'assets','fonts',fontMatch[1]);
+      if (!fs.existsSync(file)) return json(res,404,{error:'ไม่พบฟอนต์'});
+      res.writeHead(200,{'Content-Type':'font/woff2','Cache-Control':'public, max-age=86400'});
+      return fs.createReadStream(file).pipe(res);
+    }
+    const files = { '/':'index.html','/app.js':'app.js','/finance.js':'finance.js','/style.css':'style.css','/assets/logo.svg':'assets/logo.svg' };
     if (req.method === 'GET' && files[url.pathname]) {
       const name = files[url.pathname];
       res.writeHead(200,{'Content-Type':name.endsWith('.js')?'application/javascript; charset=utf-8':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8','Cache-Control':'no-store'});
