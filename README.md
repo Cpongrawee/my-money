@@ -64,6 +64,8 @@ npm run demo
 
 ข้อมูลและรูปที่นำเข้าอยู่ในโฟลเดอร์ `data/` ซึ่งไม่ถูกเก็บใน git ตอนนี้แอปใช้โมเดล OCR ในเครื่อง จึงยังไม่ส่งสลิปไปบริการภายนอก
 
+**เปิดจาก taskbar:** คลิกขวา `scripts/create-shortcut.ps1` แล้วเลือก **Run with PowerShell** ครั้งเดียว จะได้ shortcut **กระเป๋าของฉัน** ใน Start menu และบน Desktop จากนั้นคลิกขวา shortcut ใน Start menu แล้วเลือก **Pin to taskbar** ถ้าแอปเปิดอยู่แล้ว การคลิกซ้ำจะเปิดแค่หน้าเว็บ ไม่เริ่ม server ซ้ำ
+
 คลิกขวา `เปิดแอป.ps1` แล้วเลือก **Run with PowerShell** (สคริปต์จะติดตั้ง dependencies ให้ครั้งแรก) หรือสั่ง `npm start` หรือเปิด PowerShell ในโฟลเดอร์นี้และสั่ง:
 
 ```powershell
