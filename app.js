@@ -93,7 +93,11 @@ function showAllTransactions() {
 }
 function empty(t){return `<div class="empty">${t}</div>`;}
 function renderReviewBanner(rows){const count=rows.filter(x=>x.needsReview).length;const banner=$('reviewBanner');banner.hidden=!count;if(count)banner.innerHTML=`<strong>มี ${count} รายการรอตรวจสอบ</strong><span>ยอดใน Dashboard รวมรายการเหล่านี้อยู่ กรุณาตรวจวันที่และจำนวนเงินก่อนใช้อ้างอิง</span><button id="reviewLink">ดูรายการ<span class="ico ico-arrow" aria-hidden="true"></span></button>`;const link=$('reviewLink');if(link)link.onclick=showAllTransactions;}
-function renderCategories(rows){const sums=Object.create(null); for(const x of rows) if(x.type==='expense'&&x.amount) sums[x.category||'อื่น ๆ']=(sums[x.category||'อื่น ๆ']||0)+Number(x.amount); const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,6); const max=sorted[0]?.[1]||1; $('categoryChart').innerHTML=sorted.length?sorted.map(([name,value])=>`<button type="button" class="cat-row category-link" data-category="${escapeHtml(name)}" data-type="expense" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><div class="cat-top"><span>${escapeHtml(name)}</span><strong>${money(value)}</strong></div><div class="track"><div class="fill" style="width:${value/max*100}%"></div></div></button>`).join(''):empty('ยังไม่มีรายจ่าย');}
+// Seven passbook inks, ordered so neighbours differ in hue and lightness (CVD-checked); smaller categories fall back to alternating grays.
+// Indexed by a category's rank among the period's expenses, so the top-categories bars and the expense donut colour each category alike.
+const CATEGORY_INKS=['#08805a','#cf9a2e','#3d6fb8','#c4573a','#14a6a3','#8b4f9c','#97a12f'],CATEGORY_TAIL=['#9aa8a0','#c6cfc9'];
+function categoryInk(rank){return rank<CATEGORY_INKS.length?CATEGORY_INKS[rank]:CATEGORY_TAIL[(rank-CATEGORY_INKS.length)%2];}
+function renderCategories(rows){const sums=Object.create(null); for(const x of rows) if(x.type==='expense'&&x.amount) sums[x.category||'อื่น ๆ']=(sums[x.category||'อื่น ๆ']||0)+Number(x.amount); const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]).slice(0,6); const max=sorted[0]?.[1]||1; $('categoryChart').innerHTML=sorted.length?sorted.map(([name,value],i)=>`<button type="button" class="cat-row category-link" data-category="${escapeHtml(name)}" data-type="expense" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><div class="cat-top"><span>${escapeHtml(name)}</span><strong>${money(value)}</strong></div><div class="track"><div class="fill" style="width:${value/max*100}%;background:${categoryInk(i)}"></div></div></button>`).join(''):empty('ยังไม่มีรายจ่าย');}
 function budgetMonth() { return $('monthFilter').value==='all'?currentMonth():$('monthFilter').value; }
 function budgetPercent(percent) { return (Math.floor(percent*10)/10).toLocaleString('th-TH',{maximumFractionDigits:1}); }
 function renderBudgets() {
@@ -188,9 +192,7 @@ function renderPie(target,rows,type){
   if(!entries.length){pieSlices[type]=[];$(target).innerHTML=empty(type==='income'?'ยังไม่มีรายรับในช่วงนี้':'ยังไม่มีรายจ่ายในช่วงนี้');return;}
   const total=entries.reduce((s,x)=>s+x[1],0);
   pieSlices[type]=entries.map(([category,value])=>({category,share:value/total}));
-  // Seven passbook inks, ordered so neighbours differ in hue and lightness (CVD-checked); smaller categories fall back to alternating grays.
-  const inks=['#08805a','#cf9a2e','#3d6fb8','#c4573a','#14a6a3','#8b4f9c','#97a12f'],tail=['#9aa8a0','#c6cfc9'];
-  const colors=entries.map((_,i)=>i<inks.length?inks[i]:tail[(i-inks.length)%2]);
+  const colors=entries.map((_,i)=>categoryInk(i));
   const gap=entries.length>1?0.5:0;let start=0;
   const segments=entries.flatMap(([name,value],i)=>{const end=start+value/total*100;const g=Math.min(gap,(end-start)/3);const part=[`${colors[i]} ${start.toFixed(3)}% ${(end-g).toFixed(3)}%`];if(g)part.push(`var(--sheet) ${(end-g).toFixed(3)}% ${end.toFixed(3)}%`);start=end;return part;});
   const legend=entries.map(([name,value],i)=>`<button type="button" class="pie-legend-row category-link" data-category="${escapeHtml(name)}" data-type="${type}" aria-label="ดูรายการหมวด ${escapeHtml(name)}"><span class="pie-dot" style="background:${colors[i]}"></span><span class="pie-name">${escapeHtml(name)}</span><strong>${(value/total*100).toFixed(1)}%</strong><small>${money(value)}</small></button>`).join('');

@@ -253,7 +253,6 @@ select{appearance:none;padding-right:40px;background:var(--sheet) var(--chevron)
 .category-link{font:inherit;color:inherit;cursor:pointer}
 .cat-row.category-link{display:grid;gap:6px;width:calc(100% + 16px);margin:-6px -8px;padding:6px 8px;border:0;background:transparent;text-align:left;transition:background .15s var(--ease),opacity .15s var(--ease)}
 .cat-row.category-link:hover,.cat-row.category-link:focus-visible{background:var(--tint)}
-.cat-row .fill{background:var(--cover)}
 .cat-top{display:flex;justify-content:space-between;gap:12px;font-size:15px}
 .cat-top strong{font-weight:500;white-space:nowrap}
 /* หมวดที่ชี้อยู่ชัดที่สุด หมวดอื่นถอยลง */
