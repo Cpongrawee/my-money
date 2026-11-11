@@ -24,12 +24,59 @@ function updateMonthOptions() {
   select.innerHTML='<option value="all">ทุกช่วงเวลา</option>'+months.map(m=>`<option value="${m}">${monthText(m)}</option>`).join('');
   select.value=months.includes(old)?old:'all';
 }
+// Dates are shown as DD/MM/YY (Gregorian); stored as YYYY-MM-DD.
+function formatDmy(iso) { const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); return m?`${m[3]}/${m[2]}/${m[1].slice(2)}`:''; }
+function parseDmy(text) {
+  const m=/^\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2}|\d{4})\s*$/.exec(text||''); if(!m) return null;
+  const y=m[3].length===2?2000+Number(m[3]):Number(m[3]), mo=Number(m[2]), d=Number(m[1]);
+  const date=new Date(Date.UTC(y,mo-1,d)); if(date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==d) return null;
+  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+(function setupDateField(){
+  const text=$('fieldDate'), pick=$('fieldDatePicker');
+  $('fieldDateBtn').onclick=()=>{ pick.value=parseDmy(text.value)||''; try{pick.showPicker();}catch{pick.focus();} };
+  pick.onchange=()=>{ if(pick.value) text.value=formatDmy(pick.value); };
+})();
+let categoryByType = { expense:new Set(), income:new Set(), transfer:new Set() };
+const defaultCategories = { income:['เงินเดือน','รายได้เสริม','เงินคืน','อื่น ๆ'], expense:categories.filter(n=>n!=='เงินเดือน') };
+function hiddenCategories() { try { return new Set(JSON.parse(localStorage.getItem('hiddenCategories')||'[]')); } catch { return new Set(); } }
+function saveHiddenCategories(set) { try { localStorage.setItem('hiddenCategories',JSON.stringify([...set])); } catch {} }
 function updateCategoryOptions() {
-  const names=[...new Set([...categories,...items.map(x=>x.category),...settings.categoryRules.map(x=>x.category),
-    ...Object.values(settings.budgets).flatMap(x=>Object.keys(x))])].filter(Boolean);
-  $('categories').innerHTML=names.map(name=>`<option value="${escapeHtml(name)}"></option>`).join('');
+  const hidden=hiddenCategories();
+  categoryByType={expense:new Set(),income:new Set(),transfer:new Set()};
+  const add=(type,name)=>{ if(name&&!hidden.has(name)&&categoryByType[type]) categoryByType[type].add(name); };
+  defaultCategories.expense.forEach(n=>add('expense',n)); defaultCategories.income.forEach(n=>add('income',n)); add('transfer','โอนบัญชีตัวเอง');
+  items.forEach(x=>add(x.type,x.category)); settings.categoryRules.forEach(x=>add(x.type,x.category));
+  Object.values(settings.budgets).flatMap(x=>Object.keys(x)).forEach(n=>add('expense',n));
   $('manageRulesBtn').textContent=`หมวดที่แอปจำ (${settings.categoryRules.length})`;
 }
+// Custom combo box: always lists every category (a native datalist filters by the current text), with a × to hide unused ones.
+function makeCategoryCombo(input,getType=()=>'expense') {
+  input.removeAttribute('list'); input.autocomplete='off'; input.classList.add('combo-input');
+  const wrap=document.createElement('span'); wrap.className='combo';
+  input.parentNode.insertBefore(wrap,input); wrap.appendChild(input);
+  const toggle=document.createElement('button'); toggle.type='button'; toggle.className='combo-toggle'; toggle.setAttribute('aria-label','เปิดรายการหมวดหมู่'); toggle.tabIndex=-1;
+  const menu=document.createElement('div'); menu.className='combo-menu'; menu.hidden=true; menu.setAttribute('role','listbox');
+  wrap.append(toggle,menu);
+  const close=()=>{menu.hidden=true;};
+  const open=filter=>{
+    const q=(filter||'').trim().toLowerCase();
+    const names=[...(categoryByType[getType()]||[])].filter(n=>!q||n.toLowerCase().includes(q));
+    menu.innerHTML=names.length?names.map(n=>`<div class="combo-item" role="option"><button type="button" class="combo-pick" data-name="${escapeHtml(n)}">${escapeHtml(n)}</button><button type="button" class="combo-del" data-name="${escapeHtml(n)}" aria-label="ลบหมวด ${escapeHtml(n)} ออกจากรายการ" title="ลบออกจากรายการ">×</button></div>`).join(''):'<div class="combo-empty">ไม่มีหมวดที่ตรงกัน — พิมพ์ชื่อใหม่ได้เลย</div>';
+    menu.hidden=false;
+  };
+  toggle.onclick=()=>{ if(menu.hidden){open('');input.focus();} else close(); };
+  input.addEventListener('input',()=>{ if(!menu.hidden) open(input.value); });
+  input.addEventListener('keydown',e=>{ if(e.key==='ArrowDown'&&menu.hidden){e.preventDefault();open('');} else if(e.key==='Escape'&&!menu.hidden){e.stopPropagation();e.preventDefault();close();} });
+  menu.addEventListener('mousedown',e=>e.preventDefault());
+  menu.addEventListener('click',e=>{
+    const pick=e.target.closest('.combo-pick'), del=e.target.closest('.combo-del');
+    if(pick){ input.value=pick.dataset.name; close(); input.dispatchEvent(new Event('input',{bubbles:true})); }
+    else if(del){ const hidden=hiddenCategories(); hidden.add(del.dataset.name); saveHiddenCategories(hidden); updateCategoryOptions(); open(''); toast(`ลบหมวด “${del.dataset.name}” ออกจากรายการแล้ว (รายการเก่ายังคงเดิม)`); }
+  });
+  input.addEventListener('blur',()=>setTimeout(()=>{ if(!wrap.contains(document.activeElement)) close(); },120));
+}
+function unhideCategory(name) { const hidden=hiddenCategories(); if(hidden.delete(name)) { saveHiddenCategories(hidden); updateCategoryOptions(); } }
 function filtered() { const month=$('monthFilter').value; return month==='all'?items.slice():Finance.monthRows(items,month); }
 const plain = n => money(n).replace('฿','');
 const ledgerHead = '<div class="row-head" aria-hidden="true"><span>วันที่</span><span>รายการ</span><span>รายจ่าย (บาท)</span><span>รายรับ (บาท)</span></div>';
@@ -152,8 +199,9 @@ function renderComparison() {
 }
 function addBudgetRow(category='',amount='') {
   const row=document.createElement('div'); row.className='budget-edit-row';
-  row.innerHTML=`<label>หมวดหมู่<input class="budget-category" list="categories" maxlength="80" value="${escapeHtml(category)}" placeholder="เลือกหรือพิมพ์หมวด" required></label><label>งบ (บาท)<input class="budget-amount" type="number" min="0.01" max="1000000000" step="0.01" value="${escapeHtml(amount)}" placeholder="เช่น 1500" required></label><button type="button" class="remove-budget-row" aria-label="ลบหมวดงบ"><span class="ico ico-close" aria-hidden="true"></span></button>`;
-  row.querySelector('button').onclick=()=>row.remove();
+  row.innerHTML=`<label>หมวดหมู่<input class="budget-category" maxlength="80" value="${escapeHtml(category)}" placeholder="เลือกหรือพิมพ์หมวด" required></label><label>งบ (บาท)<input class="budget-amount" type="number" min="0.01" max="1000000000" step="0.01" value="${escapeHtml(amount)}" placeholder="เช่น 1500" required></label><button type="button" class="remove-budget-row" aria-label="ลบหมวดงบ"><span class="ico ico-close" aria-hidden="true"></span></button>`;
+  makeCategoryCombo(row.querySelector('.budget-category'),()=>'expense');
+  row.querySelector('.remove-budget-row').onclick=()=>row.remove();
   $('budgetEditor').appendChild(row);
 }
 function renderBudgetEditor() {
@@ -203,7 +251,7 @@ function showPage(next){page=next;$('dashboardPage').hidden=next!=='dashboard';$
 function openItem(id) {
   const x=items.find(z=>z.id===id); currentId=id||null; categoryWasEdited=false; suggestedRuleId=null;
   $('dialogTitle').textContent=x?'รายละเอียดรายการ':'เพิ่มรายการเอง';
-  $('fieldDate').value=x?.date||Finance.bangkokToday(); $('fieldAmount').value=x?.amount||'';
+  $('fieldDate').value=formatDmy(x?.date||Finance.bangkokToday()); $('fieldAmount').value=x?.amount||'';
   $('fieldType').value=x?.type||'expense'; $('fieldCategory').value=x?.category||'';
   $('fieldPayee').value=x?.payee||''; $('fieldNote').value=x?.note||'';
   $('learnCategory').checked=true; $('reviewNotice').hidden=!x?.needsReview; $('deleteBtn').hidden=!x;
@@ -230,6 +278,7 @@ $('manageRulesBtn').onclick=()=>{renderRules();$('rulesDialog').showModal();};
 $('closeRulesDialog').onclick=()=>$('rulesDialog').close();
 $('fieldPayee').oninput=() => updateMemoryHint(true);
 $('fieldType').onchange=() => updateMemoryHint(true);
+makeCategoryCombo($('fieldCategory'),()=>$('fieldType').value);
 $('fieldCategory').oninput=()=>{categoryWasEdited=true;suggestedRuleId=null;updateMemoryHint();};
 document.body.addEventListener('click',e=>{
   if(e.target.closest('#startBudgetBtn')){openBudgetDialog();return;}
@@ -259,10 +308,13 @@ document.body.addEventListener('click',e=>{
 document.body.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.matches('.chart-col[data-date]')){e.preventDefault();openDrilldown({date:e.target.dataset.date});}else if(e.target.matches('.row[data-id]')){e.preventDefault();openItem(e.target.dataset.id);}});
 $('itemForm').onsubmit=async e=>{
   e.preventDefault();
-  const body={date:$('fieldDate').value,amount:$('fieldAmount').value,type:$('fieldType').value,
+  const isoDate=parseDmy($('fieldDate').value);
+  if(!isoDate){toast('วันที่ไม่ถูกต้อง กรอกเป็น วว/ดด/ปป เช่น 11/02/26');$('fieldDate').focus();return;}
+  const body={date:isoDate,amount:$('fieldAmount').value,type:$('fieldType').value,
     category:$('fieldCategory').value.trim(),payee:$('fieldPayee').value.trim(),note:$('fieldNote').value,
     learnCategory:Boolean(currentId&&$('learnCategory').checked&&!$('learnCategory').disabled)};
   if(!currentId&&suggestedRuleId&&!categoryWasEdited)delete body.category;
+  if(body.category)unhideCategory(body.category);
   const submit=$('itemForm').querySelector('[type="submit"]');submit.disabled=true;
   try{
     const previousRules=JSON.stringify(settings.categoryRules);

@@ -307,8 +307,20 @@ dialog::backdrop{background:rgba(10,35,27,.62)}
 .fields input:focus-visible,.fields select:focus-visible,.month-label input:focus-visible,.budget-edit-row input:focus-visible{outline-offset:-1px;border-color:var(--cover)}
 ::placeholder{color:#63766c;opacity:1}
 input::-webkit-calendar-picker-indicator{cursor:pointer;filter:invert(17%) sepia(38%) saturate(1100%) hue-rotate(113deg) brightness(92%)}
-.fields input[list],.budget-edit-row input[list]{padding-right:36px;background:var(--sheet) var(--chevron) right 13px center/11px no-repeat}
-input[list]::-webkit-calendar-picker-indicator{opacity:0}
+.date-field{position:relative;display:block}
+.fields .date-field #fieldDate{padding-right:42px;font-variant-numeric:tabular-nums}
+.fields #fieldDatePicker{position:absolute;right:0;bottom:0;width:1px;height:1px;min-height:0;margin:0;padding:0;border:0;opacity:0;pointer-events:none}
+.date-btn{position:absolute;top:4px;right:0;width:40px;height:42px;border:0;cursor:pointer;background:var(--cover);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 10h14v10H5z'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zM5 10h14v10H5z'/%3E%3C/svg%3E") center/18px no-repeat}
+.combo{position:relative;display:block}
+.fields .combo-input,.budget-edit-row .combo-input{padding-right:40px}
+.combo-toggle{position:absolute;top:4px;right:0;width:38px;height:42px;border:0;background:var(--chevron) center/11px no-repeat;cursor:pointer}
+.combo-menu{position:absolute;z-index:20;left:0;right:0;top:100%;max-height:230px;overflow:auto;border:1px solid var(--cover);background:var(--sheet);box-shadow:0 6px 18px rgba(10,35,27,.2)}
+.combo-item{display:flex;align-items:stretch;border-bottom:1px solid var(--tint)}
+.combo-pick{flex:1;min-width:0;padding:10px 12px;border:0;background:none;text-align:left;font-size:15px;font-weight:400;color:var(--ink);cursor:pointer}
+.combo-del{flex:none;width:42px;border:0;background:none;font-size:20px;line-height:1;color:#8a3a28;cursor:pointer}
+.combo-pick:hover,.combo-pick:focus-visible{background:var(--tint)}
+.combo-del:hover,.combo-del:focus-visible{background:#f4e3de}
+.combo-empty{padding:10px 12px;font-size:14px;color:var(--ink-2)}
 .review-notice{padding:10px 12px;border:1px solid var(--warn-line);background:var(--warn-bg);font-size:14px;font-weight:600;color:var(--warn-ink)}
 .fields .checkbox-label{display:flex;align-items:flex-start;gap:9px;line-height:1.5;font-weight:600;color:var(--ink)}
 .fields .checkbox-label input{display:inline-block;flex:none;width:17px;height:17px;min-height:0;margin:3px 0 0;padding:0;accent-color:var(--cover)}

@@ -78,10 +78,10 @@
       <div class="image-pane" id="imagePane"></div>
       <div class="fields">
         <div id="reviewNotice" class="review-notice" hidden>ระบบอ่านรายการนี้ไม่มั่นใจ กรุณาตรวจยอดและวันที่</div>
-        <label>วันที่<input id="fieldDate" type="date" required></label>
+        <label>วันที่ (วว/ดด/ปป)<span class="date-field"><input id="fieldDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="เช่น 11/02/26" required><input id="fieldDatePicker" type="date" tabindex="-1" aria-hidden="true"><button type="button" id="fieldDateBtn" class="date-btn" aria-label="เปิดปฏิทิน"></button></span></label>
         <label>จำนวนเงิน (บาท)<input id="fieldAmount" type="number" min="0.01" step="0.01" required></label>
         <label>ประเภท<select id="fieldType"><option value="expense">รายจ่าย</option><option value="income">รายรับ</option><option value="transfer">โอนบัญชีตัวเอง</option></select></label>
-        <label>หมวดหมู่<input id="fieldCategory" list="categories" maxlength="80" placeholder="เช่น อาหารและเครื่องดื่ม"></label>
+        <label>หมวดหมู่<input id="fieldCategory" maxlength="80" placeholder="เช่น อาหารและเครื่องดื่ม"></label>
         <p id="categoryHint" class="category-hint" hidden></p>
         <div id="learnCategoryControl"><label class="checkbox-label"><input id="learnCategory" type="checkbox" checked>จำหมวดนี้สำหรับผู้รับ / ร้านค้าเดิม</label><p class="field-help">เมื่อแก้หมวดหรือชื่อผู้รับ จะใช้กับรายการใหม่ประเภทเดียวกัน</p></div>
         <label>ผู้รับ / ร้านค้า<input id="fieldPayee" maxlength="160" placeholder="ระบุชื่อ"></label>
@@ -108,7 +108,6 @@
   <div class="dialog-head"><h2 id="rulesDialogTitle">หมวดที่แอปจำ</h2><button type="button" class="close" id="closeRulesDialog" aria-label="ปิดหมวดที่แอปจำ"><span class="ico ico-close" aria-hidden="true"></span></button></div>
   <div class="rules-dialog-body"><p class="field-help">ใช้กับรายการใหม่ของผู้รับ / ร้านค้าเดิมและประเภทเดียวกัน ลบความจำได้โดยรายการเก่ายังคงเดิม</p><div id="rulesList"></div></div>
 </dialog>
-<datalist id="categories"></datalist>
 <script src="/finance.js"></script>
 <script src="/app.js"></script>
 </body>
