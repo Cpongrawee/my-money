@@ -111,7 +111,7 @@ test('settings and learned categories remain isolated, persistent, and intention
   await t.test('GET defaults does not write a settings file', async () => {
     const result = await request('/api/settings');
     assert.equal(result.status, 200);
-    assert.deepEqual(result.body, { budgets:{}, categoryRules:[] });
+    assert.deepEqual(result.body, { budgets:{}, categoryRules:[], budgetOrder:[] });
     assert.equal(fs.existsSync(path.join(directory, 'settings.json')), false);
   });
 
@@ -128,6 +128,19 @@ test('settings and learned categories remain isolated, persistent, and intention
     assert.deepEqual(result.body.budgets['2026-11'], {});
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(directory, 'settings.json'), 'utf8')), result.body);
     assert.equal(fs.readdirSync(directory).some(name => /^settings\.json\..*\.tmp$/.test(name)), false);
+  });
+
+  await t.test('budget order is shared across months, keeps new categories last and rejects bad input', async () => {
+    let result = await request('/api/budgets/2026-10', 'PUT', { budgets:{ 'หมวดส่วนตัว':10, 'กาแฟ':20 }, order:['หมวดส่วนตัว', 'กาแฟ', 'อาหาร'] });
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.budgetOrder, ['หมวดส่วนตัว', 'กาแฟ', 'อาหาร']);
+    result = await request('/api/budgets/2026-12', 'PUT', { budgets:{ 'ใหม่':5 } });
+    assert.deepEqual(result.body.budgetOrder, ['หมวดส่วนตัว', 'กาแฟ', 'อาหาร', 'ใหม่']);
+    result = await request('/api/budgets/2026-12', 'PUT', { budgets:{ 'ใหม่':5 }, order:['ใหม่'] });
+    assert.deepEqual(result.body.budgetOrder, ['ใหม่', 'หมวดส่วนตัว', 'กาแฟ', 'อาหาร']);
+    for (const order of ['x', [1], [''], ['__proto__'], [{}]]) {
+      assert.equal((await request('/api/budgets/2026-12', 'PUT', { budgets:{ 'ใหม่':5 }, order })).status, 400);
+    }
   });
 
   await t.test('invalid amounts, months, prototype keys and malformed JSON cannot change settings', async () => {

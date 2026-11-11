@@ -117,7 +117,7 @@ const server = http.createServer(async (req,res) => {
     const budgetMatch = url.pathname.match(/^\/api\/budgets\/([^/]+)$/);
     if (budgetMatch && req.method === 'PUT') {
       const input = await readJson(req);
-      const settings = personalSettings.replaceBudgets(budgetMatch[1], input.budgets);
+      const settings = personalSettings.replaceBudgets(budgetMatch[1], input.budgets, input.order);
       return json(res, 200, settings);
     }
     const ruleMatch = url.pathname.match(/^\/api\/category-rules\/([a-f0-9-]+)$/);

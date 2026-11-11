@@ -39,9 +39,20 @@ function validateBudgets(value) {
   return budgets;
 }
 
+function validateOrder(value) {
+  if (!Array.isArray(value) || value.length > 500) throw clientError('ลำดับหมวดหมู่ต้องเป็นรายการ');
+  const order = [];
+  for (const raw of value) {
+    const category = typeof raw === 'string' ? raw.trim() : '';
+    if (!category || category.length > 80 || FORBIDDEN_KEYS.has(category)) throw clientError('ชื่อหมวดหมู่ไม่ถูกต้องหรือยาวเกิน 80 ตัวอักษร');
+    if (!order.includes(category)) order.push(category);
+  }
+  return order;
+}
+
 function createPersonalSettings(dataDirectory) {
   const file = path.join(dataDirectory, 'settings.json');
-  let settings = { budgets: Object.create(null), categoryRules: [] };
+  let settings = { budgets: Object.create(null), categoryRules: [], budgetOrder: [] };
   if (fs.existsSync(file)) {
     const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!isObject(stored) || !isObject(stored.budgets) || !Array.isArray(stored.categoryRules)) {
@@ -51,6 +62,7 @@ function createPersonalSettings(dataDirectory) {
       validateMonth(month);
       settings.budgets[month] = validateBudgets(budgets);
     }
+    if (stored.budgetOrder !== undefined) settings.budgetOrder = validateOrder(stored.budgetOrder);
     for (const rule of stored.categoryRules) {
       if (!isObject(rule) || typeof rule.id !== 'string' || !RULE_TYPES.has(rule.type)
         || typeof rule.payee !== 'string' || !normalizePayee(rule.payee)
@@ -78,11 +90,14 @@ function createPersonalSettings(dataDirectory) {
     settings = next;
   }
 
-  function replaceBudgets(month, budgets) {
+  function replaceBudgets(month, budgets, order) {
     validateMonth(month);
     const validated = validateBudgets(budgets);
     const next = snapshot();
     next.budgets[month] = validated;
+    const merged = order === undefined ? next.budgetOrder : validateOrder(order);
+    for (const months of Object.values(next.budgets)) for (const category of Object.keys(months)) if (!merged.includes(category)) merged.push(category);
+    next.budgetOrder = merged;
     persist(next);
     return snapshot();
   }

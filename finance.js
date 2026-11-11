@@ -87,5 +87,18 @@
     return { month, previousMonth: previous, partial, future, dayLimit, previousDayLimit,
       current, previous: prior, hasCurrent: current.count > 0, hasPrevious: prior.count > 0, changes };
   }
-  return { normalizePayee, bangkokToday, validMonth, validDate, previousMonth, monthRows, totals, budgetStatuses, compareMonths };
+  // Shared category order across months. `visible` is one month's categories in their new order: they take the slots they already held in `global`, so categories absent from this month keep their place.
+  function mergeOrder(global, visible) {
+    const vis = new Set(visible), queue = visible.filter(c => global.includes(c));
+    let k = 0;
+    const merged = global.map(c => vis.has(c) ? queue[k++] : c);
+    // New categories go where they were dropped: before the category shown below them, or last when they are last.
+    for (let i = visible.length - 1; i >= 0; i--) {
+      if (global.includes(visible[i])) continue;
+      if (i === visible.length - 1) merged.push(visible[i]);
+      else merged.splice(merged.indexOf(visible[i + 1]), 0, visible[i]);
+    }
+    return merged;
+  }
+  return { mergeOrder, normalizePayee, bangkokToday, validMonth, validDate, previousMonth, monthRows, totals, budgetStatuses, compareMonths };
 });

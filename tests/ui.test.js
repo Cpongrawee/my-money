@@ -66,11 +66,15 @@ test('budgets, remembered categories and comparison work through the browser', {
   async function setMonth(month){
     await page.click('[data-page="dashboard"]');await page.selectOption('#monthFilter',month);
   }
+  async function openBudgetEdit(){
+    await page.click('[data-page="budget"]');
+    if(!(await page.locator('#budgetEditPanel').isVisible()))await page.locator('#editBudgetBtn:visible, #startBudgetBtn:visible').first().click();
+  }
   async function saveBudget(amount){
-    await page.click('#editBudgetBtn');
+    await openBudgetEdit();
     await page.locator('.budget-category').first().fill('กาแฟ');
     await page.locator('.budget-amount').first().fill(String(amount));
-    await page.click('#saveBudgetBtn');await page.locator('#budgetDialog').waitFor({state:'hidden'});
+    await page.click('#saveBudgetBtn');await page.locator('#budgetDirty').waitFor({state:'hidden'});
   }
   async function newManual(payee,category){
     await page.click('[data-page="transactions"]');await page.click('#addManualBtn');
@@ -83,21 +87,90 @@ test('budgets, remembered categories and comparison work through the browser', {
   await page.goto(base);await page.waitForFunction(()=>document.querySelector('#transactionCount').textContent==='13 รายการ');
   await setMonth('2026-10');
 
-  await t.test('budgets persist, exclude transfers and show 80%, 100% and over-budget states',async()=>{
+  await t.test('budgets persist, exclude transfers and the bar eases from green to red with no warning boxes',async()=>{
+    const fill=()=>page.locator('.budget-edit-row .fill').evaluate(el=>el.style.background);
     await saveBudget(1250);
-    assert.ok((await page.locator('#budgetAlerts').textContent()).includes('80%'));
-    assert.ok((await page.locator('.budget-row').textContent()).includes('฿1,000.00'));
-    assert.ok((await page.locator('.budget-row').textContent()).includes('เหลือ ฿250.00'));
+    assert.equal(await page.locator('#budgetAlerts, .budget-alert').count(),0);
+    assert.ok((await fill()).includes('color-mix')&&(await fill()).includes('50%'));
+    assert.ok((await page.locator('.budget-edit-row').textContent()).includes('฿1,000.00'));
+    assert.ok((await page.locator('.budget-edit-row').textContent()).includes('เหลือ ฿250.00'));
     assert.deepEqual((await request('/api/settings')).budgets['2026-10'],{'กาแฟ':1250});
     await page.reload();await page.waitForFunction(()=>document.querySelector('#transactionCount').textContent==='13 รายการ');
     await setMonth('2026-10');
-    assert.ok((await page.locator('#budgetAlerts').textContent()).includes('80%'));
     await saveBudget(1000);
-    assert.ok((await page.locator('#budgetAlerts').textContent()).includes('ใช้ครบงบแล้ว'));
-    assert.ok(!(await page.locator('#budgetAlerts').textContent()).includes('เกินงบ'));
+    assert.ok((await fill()).includes('var(--out) 100%'));
+    assert.ok((await page.locator('.budget-edit-row').textContent()).includes('เหลือ ฿0.00'));
+    assert.equal(await page.locator('.budget-edit-row.over').count(),0);
     await saveBudget(900);
-    assert.ok((await page.locator('#budgetAlerts').textContent()).includes('เกินงบ ฿100.00'));
+    assert.ok((await page.locator('.budget-edit-row').textContent()).includes('เกิน ฿100.00'));
+    assert.equal(await page.locator('.budget-edit-row.over').count(),1);
+    await saveBudget(5000);
+    assert.equal(await fill(),'');
     await saveBudget(1250);
+  });
+
+  await t.test('budget page pie uses expense pie colours and previews unsaved edits',async()=>{
+    await setMonth('2026-10');await openBudgetEdit();
+    const colors=await page.evaluate(()=>{const pick=q=>Object.fromEntries([...document.querySelectorAll(q+' .pie-legend-row')].map(r=>[r.dataset.category,r.querySelector('.pie-dot').style.background]));return {b:pick('#budgetPie'),e:pick('#expensePie')};});
+    assert.ok(Object.keys(colors.b).length>0);
+    for(const [category,color] of Object.entries(colors.b))if(colors.e[category])assert.equal(color,colors.e[category],category);
+    await page.locator('.budget-amount').first().fill('2500');
+    assert.equal(await page.locator('#budgetDirty').isVisible(),true);
+    assert.ok((await page.locator('#budgetOverview').textContent()).includes('฿2,500.00'));
+    await page.locator('.budget-category').nth(1).fill('ชาบู-ปิ้งย่าง');await page.locator('.budget-amount').nth(1).fill('500');
+    await page.locator('.budget-category').nth(2).fill('อาหารและเครื่องดื่ม');await page.locator('.budget-amount').nth(2).fill('3000');
+    const pie=await page.evaluate(()=>({legend:[...document.querySelectorAll('#budgetPie .pie-name')].map(x=>x.textContent),slices:pieSlices.budget.map(x=>x.category),firstStop:(()=>{const hex=document.querySelector('#budgetPie .donut').style.background.match(/(#[0-9a-f]{6})/i)[1],probe=document.createElement('i');probe.style.background=hex;return probe.style.background;})(),dots:Object.fromEntries([...document.querySelectorAll('#budgetPie .pie-legend-row')].map(r=>[r.dataset.category,r.querySelector('.pie-dot').style.background]))}));
+    assert.deepEqual(pie.legend,['กาแฟ','ชาบู-ปิ้งย่าง','อาหารและเครื่องดื่ม'],'legend keeps the order the owner set');
+    assert.deepEqual(pie.slices,['อาหารและเครื่องดื่ม','กาแฟ','ชาบู-ปิ้งย่าง'],'slices run largest first');
+    assert.equal(pie.firstStop,pie.dots['อาหารและเครื่องดื่ม'],'first slice is the largest category');
+    assert.deepEqual((await request('/api/settings')).budgets['2026-10'],{'กาแฟ':1250});
+    await page.reload();await page.waitForFunction(()=>document.querySelector('#transactionCount').textContent==='13 รายการ');
+    await setMonth('2026-10');
+  });
+
+  await t.test('budget rows reorder with the keyboard and the order is saved for every month',async()=>{
+    await setMonth('2026-10');await openBudgetEdit();
+    const names=()=>page.locator('.budget-category').evaluateAll(l=>l.map(i=>i.value).filter(Boolean));
+    await page.click('#addBudgetRowBtn');
+    await page.locator('.budget-category').nth(1).fill('ชาบู-ปิ้งย่าง');await page.locator('.budget-amount').nth(1).fill('100');
+    await page.locator('.be-grip').nth(1).focus();await page.keyboard.press('ArrowUp');
+    assert.deepEqual(await names(),['ชาบู-ปิ้งย่าง','กาแฟ']);
+    assert.equal(await page.locator('#budgetDirty').isVisible(),true);
+    await page.click('#saveBudgetBtn');await page.locator('#budgetDirty').waitFor({state:'hidden'});
+    let settings=await request('/api/settings');
+    assert.deepEqual(settings.budgetOrder.slice(0,2),['ชาบู-ปิ้งย่าง','กาแฟ']);
+    assert.deepEqual(Object.keys(settings.budgets['2026-10']),['ชาบู-ปิ้งย่าง','กาแฟ']);
+    assert.deepEqual(await names(),['ชาบู-ปิ้งย่าง','กาแฟ']);
+    await openBudgetEdit();await page.locator('.remove-budget-row').first().click();await page.click('#saveBudgetBtn');await page.locator('#budgetDirty').waitFor({state:'hidden'});
+    settings=await request('/api/settings');
+    assert.deepEqual(settings.budgets['2026-10'],{'กาแฟ':1250});
+    await setMonth('2026-10');
+    assert.deepEqual(pageErrors,[]);
+  });
+
+  await t.test('budget month stepper reaches a new month, copies last month and guards unsaved edits',async()=>{
+    await setMonth('2026-10');await page.click('[data-page="budget"]');
+    const label=()=>page.locator('#budgetMonthLabel').textContent();
+    assert.ok((await label()).includes('ตุลาคม'));
+    await page.click('#budgetNext');
+    assert.ok((await label()).includes('พฤศจิกายน'));
+    assert.equal(await page.locator('#budgetIntro').isVisible(),true);
+    await page.click('#copyBudgetBtn');
+    assert.equal(await page.locator('#budgetDirty').isVisible(),true);
+    assert.deepEqual(await page.locator('.budget-category').evaluateAll(l=>l.map(i=>i.value).filter(Boolean)),['กาแฟ']);
+    await page.click('#budgetPrev');
+    assert.equal(await page.locator('#budgetGuard').isVisible(),true);
+    await page.click('#guardStay');
+    assert.ok((await label()).includes('พฤศจิกายน'));
+    await page.click('#budgetPrev');await page.click('#guardDiscard');
+    assert.ok((await label()).includes('ตุลาคม'));
+    assert.equal((await request('/api/settings')).budgets['2026-11'],undefined);
+    await page.click('#budgetNext');await page.click('#copyBudgetBtn');await page.click('#saveBudgetBtn');await page.locator('#editBudgetBtn').waitFor({state:'visible'});
+    assert.deepEqual((await request('/api/settings')).budgets['2026-11'],{'กาแฟ':1250});
+    await page.click('#editBudgetBtn');await page.locator('.remove-budget-row').first().click();await page.click('#saveBudgetBtn');await page.locator('#startBudgetBtn').waitFor({state:'visible'});
+    assert.deepEqual((await request('/api/settings')).budgets['2026-11'],{});
+    await setMonth('2026-10');
+    assert.deepEqual(pageErrors,[]);
   });
 
   await t.test('comparison uses equal date ranges and both drilldowns match the displayed sums',async()=>{
@@ -129,10 +202,12 @@ test('budgets, remembered categories and comparison work through the browser', {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.pie-legend-row strong')].every(el=>el.scrollWidth<=el.clientWidth)),true,'pie percentages must fit');
     await page.screenshot({path:path.join(qa,'features-mobile.png'),fullPage:true,style:'#toast { visibility:hidden; }'});
+    await page.click('[data-page="budget"]');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.click('#editBudgetBtn');
-    assert.equal(await page.evaluate(()=>document.querySelector('#budgetDialog').scrollWidth>document.querySelector('#budgetDialog').clientWidth),false);
-    await page.screenshot({path:path.join(qa,'budget-editor-mobile.png'),style:'#toast { visibility:hidden; }'});
-    await page.click('#cancelBudgetBtn');await page.setViewportSize({width:1440,height:1100});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await page.screenshot({path:path.join(qa,'budget-editor-mobile.png'),fullPage:true,style:'#toast { visibility:hidden; }'});
+    await page.setViewportSize({width:1440,height:1100});
     assert.deepEqual(pageErrors,[]);
   });
 
@@ -171,12 +246,11 @@ test('budgets, remembered categories and comparison work through the browser', {
   });
 
   await t.test('removing a budget saves the empty month without modifying transactions',async()=>{
-    const before=await request('/api/items');await setMonth('2026-10');await page.click('#editBudgetBtn');
+    const before=await request('/api/items');await setMonth('2026-10');await openBudgetEdit();
     await page.click('.remove-budget-row');await page.click('#saveBudgetBtn');
-    await page.locator('#budgetDialog').waitFor({state:'hidden'});
+    await page.locator('#budgetDirty').waitFor({state:'hidden'});
     assert.deepEqual((await request('/api/settings')).budgets['2026-10'],{});
     assert.deepEqual(await request('/api/items'),before);
-    assert.equal(await page.locator('#budgetAlerts').isVisible(),false);
     assert.deepEqual(pageErrors,[]);
   });
 });

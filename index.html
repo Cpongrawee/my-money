@@ -13,7 +13,7 @@
 <div class="shell">
   <aside class="sidebar">
     <div class="brand"><span class="brand-name">กระเป๋า<br>ของฉัน</span><small>PERSONAL FINANCE</small></div>
-    <nav><button class="nav active" data-page="dashboard"><span>ภาพรวม</span></button><button class="nav" data-page="transactions"><span>รายการทั้งหมด</span></button></nav>
+    <nav><button class="nav active" data-page="dashboard"><span>ภาพรวม</span></button><button class="nav" data-page="flow"><span>เงินเข้าออก</span></button><button class="nav" data-page="budget"><span>งบรายเดือน</span></button><button class="nav" data-page="transactions"><span>รายการทั้งหมด</span></button></nav>
     <div class="side-bottom">ข้อมูลเก็บไว้บนคอมเครื่องนี้<br><span class="local-dot"></span>Local &amp; private</div>
   </aside>
   <main>
@@ -35,16 +35,7 @@
           <div><dt>จำนวนรายการ</dt><dd id="transactionCount">0 รายการ</dd></div>
         </dl>
       </div>
-      <div class="split">
-        <section class="card recent"><div class="card-head"><div><h2>รายการล่าสุด</h2><p>กดรายการเพื่อดูหรือแก้ไข</p></div><button class="text-button" id="showAllBtn">ดูทั้งหมด<span class="ico ico-arrow" aria-hidden="true"></span></button></div><div id="recentList" class="ledger"></div></section>
-        <section class="card budget-card">
-          <div class="card-head"><div><h2>งบรายเดือน</h2><p id="budgetSubtitle"></p></div><button class="secondary" id="editBudgetBtn">ตั้งงบ</button></div>
-          <div id="budgetOverview"></div>
-          <div id="budgetAlerts" class="budget-alerts" role="status" hidden></div>
-          <div id="budgetList" class="budget-list"></div>
-          <p id="budgetFootnote" class="feature-footnote"></p>
-        </section>
-      </div>
+      <section class="card recent solo"><div class="card-head"><div><h2>รายการล่าสุด</h2><p>กดรายการเพื่อดูหรือแก้ไข</p></div><button class="text-button" id="showAllBtn">ดูทั้งหมด<span class="ico ico-arrow" aria-hidden="true"></span></button></div><div id="recentList" class="ledger"></div></section>
       <section class="card insights-card">
         <div class="card-head"><div><h2>เดือนนี้เปลี่ยนอะไร</h2><p id="comparisonSubtitle">เปรียบเทียบรายรับและรายจ่ายกับเดือนก่อน</p></div></div>
         <div class="comparison-body">
@@ -60,6 +51,64 @@
       <div class="pie-grid">
         <section class="card"><div class="card-head"><div><h2>รายจ่ายตามหมวดหมู่</h2><p>สัดส่วนของรายจ่ายในช่วงที่เลือก</p></div></div><div id="expensePie"></div></section>
         <section class="card"><div class="card-head"><div><h2>รายรับตามหมวดหมู่</h2><p>สัดส่วนของรายรับในช่วงที่เลือก</p></div></div><div id="incomePie"></div></section>
+      </div>
+    </section>
+    <section id="flowPage" hidden>
+      <section class="card chart-card"><div class="card-head"><div><h2>เงินเข้าออก</h2><p>ย้อนหลังตามวันที่ทำรายการ</p></div><div class="legend"><span class="lg-in"></span>รายรับ <span class="lg-out"></span>รายจ่าย</div></div><div id="flowChart" class="trend-chart"></div></section>
+      <div class="drilldown-bar" id="flowSummaryBar"><div><strong id="flowTitle"></strong><span id="flowSummary"></span></div></div>
+      <div id="flowList" class="card table-card ledger"></div>
+    </section>
+    <section id="budgetPage" hidden>
+      <section class="card budget-summary">
+        <div class="budget-month-bar">
+          <div class="month-stepper" role="group" aria-label="เลือกเดือนของงบ">
+            <button type="button" class="step" id="budgetPrev" aria-label="เดือนก่อน"><span class="ico ico-arrow back" aria-hidden="true"></span></button>
+            <h2 id="budgetMonthLabel"></h2>
+            <button type="button" class="step" id="budgetNext" aria-label="เดือนถัดไป"><span class="ico ico-arrow" aria-hidden="true"></span></button>
+          </div>
+          <button type="button" class="text-button" id="budgetToday" hidden>กลับเดือนปัจจุบัน</button>
+        </div>
+        <div id="budgetGuard" class="budget-guard" role="alert" hidden>
+          <span id="budgetGuardText"></span>
+          <div><button type="button" class="primary" id="guardSave">บันทึกแล้วไป</button><button type="button" class="secondary" id="guardDiscard">ทิ้งการแก้</button><button type="button" class="secondary" id="guardStay">อยู่ต่อ</button></div>
+        </div>
+        <div id="budgetSummaryBody" hidden>
+          <p id="budgetHeadline" class="budget-headline"></p>
+          <div class="track total" id="budgetTotalTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="budgetTotalFill"></div></div>
+          <p id="budgetOverview" class="budget-caption"></p>
+        </div>
+        <div id="budgetOutsideWrap" hidden>
+          <button type="button" class="text-button" id="budgetOutsideBtn" aria-expanded="false" aria-controls="budgetOutside"></button>
+          <div id="budgetOutside" class="outside-list" hidden></div>
+        </div>
+        <p id="budgetFootnote" class="feature-footnote"></p>
+      </section>
+      <div class="budget-layout">
+        <section class="card budget-ledger-card" id="budgetCard">
+          <div class="card-head">
+            <div><h2>งบแต่ละหมวด</h2><p id="budgetSubtitle"></p></div>
+            <div class="budget-actions">
+              <button type="button" class="secondary" id="editBudgetBtn" hidden>แก้ไขงบ</button>
+              <div id="budgetEditActions" class="budget-save" hidden><span id="budgetDirty" class="budget-dirty" hidden>ยังไม่ได้บันทึก</span><button type="button" class="secondary" id="cancelBudgetBtn">ยกเลิก</button><button type="button" class="primary" id="saveBudgetBtn" disabled>บันทึกงบ</button></div>
+            </div>
+          </div>
+          <div id="budgetIntro" class="feature-empty compact" hidden>
+            <strong>ให้เงินแต่ละหมวดมีขอบเขต</strong>
+            <p>ตั้งงบแล้วดูยอดที่ใช้และเงินที่เหลือได้ที่นี่ เตือนเมื่อใช้ถึง 80% ของงบ</p>
+            <div class="intro-actions"><button type="button" class="primary" id="copyBudgetBtn" hidden></button><button type="button" class="secondary" id="startBudgetBtn">ตั้งงบเอง</button></div>
+          </div>
+          <div id="budgetLedger" class="budget-ledger" hidden></div>
+          <div id="budgetEditPanel" hidden>
+            <p id="budgetFormError" class="form-error" role="alert" hidden></p>
+            <div class="be-colhead" aria-hidden="true"><span></span><span></span><span>หมวดหมู่</span><span>งบ (บาท)</span><span>ใช้ไป / เหลือ</span><span></span><span></span></div>
+            <div id="budgetEditor" class="budget-editor"></div>
+            <button type="button" class="text-button" id="addBudgetRowBtn"><span class="ico ico-plus" aria-hidden="true"></span>เพิ่มหมวด</button>
+          </div>
+        </section>
+        <section class="card budget-pie-card">
+          <div class="card-head"><div><h2>สัดส่วนงบ</h2><p>งบของแต่ละหมวดเทียบกับงบรวม</p></div></div>
+          <div id="budgetPie"></div>
+        </section>
       </div>
     </section>
     <section id="transactionsPage" hidden>
@@ -89,19 +138,6 @@
       </div>
     </div>
     <div class="dialog-actions"><button type="button" class="danger" id="deleteBtn">ลบรายการ</button><div class="spacer"></div><button type="button" class="secondary" id="cancelBtn">ยกเลิก</button><button type="submit" class="primary">บันทึก</button></div>
-  </form>
-</dialog>
-<dialog id="budgetDialog" class="compact-dialog" aria-labelledby="budgetDialogTitle">
-  <form id="budgetForm">
-    <div class="dialog-head"><h2 id="budgetDialogTitle">ตั้งงบรายเดือน</h2><button type="button" class="close" id="closeBudgetDialog" aria-label="ปิดตั้งงบ"><span class="ico ico-close" aria-hidden="true"></span></button></div>
-    <div class="budget-dialog-body">
-      <label class="month-label">เดือนที่ต้องการตั้งงบ<input id="budgetMonthInput" type="month" required min="2000-01" max="2100-12"></label>
-      <p class="field-help">ตั้งเฉพาะหมวดที่อยากควบคุม เตือนเมื่อใช้ถึง 80% ของงบ</p>
-      <div id="budgetEditor" class="budget-editor"></div>
-      <button type="button" class="text-button" id="addBudgetRowBtn"><span class="ico ico-plus" aria-hidden="true"></span>เพิ่มหมวด</button>
-      <p id="budgetFormError" class="form-error" role="alert" hidden></p>
-    </div>
-    <div class="dialog-actions"><span class="field-help">ลบหมวดออกเพื่อยกเลิกงบของหมวดนั้น</span><div class="spacer"></div><button type="button" class="secondary" id="cancelBudgetBtn">ยกเลิก</button><button type="submit" class="primary" id="saveBudgetBtn">บันทึกงบ</button></div>
   </form>
 </dialog>
 <dialog id="rulesDialog" class="compact-dialog" aria-labelledby="rulesDialogTitle">

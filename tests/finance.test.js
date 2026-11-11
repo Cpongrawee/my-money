@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizePayee, bangkokToday, monthRows, totals, budgetStatuses, compareMonths } = require('../finance');
+const { mergeOrder, normalizePayee, bangkokToday, monthRows, totals, budgetStatuses, compareMonths } = require('../finance');
 const expense = (date, amount, category = 'กาแฟ') => ({ date, amount, category, type: 'expense' });
 
 test('budgets count expenses only and warn exactly at 80% / 100%', () => {
@@ -53,4 +53,11 @@ test('Bangkok dates and exact normalized merchant matching do not depend on host
   assert.equal(bangkokToday(new Date('2026-10-03T18:00:00Z')), '2026-10-04');
   assert.equal(normalizePayee('  ＣＡＦＥ   A  '), 'cafe a');
   assert.notEqual(normalizePayee('cafe a'), normalizePayee('cafe ab'));
+});
+
+test('mergeOrder reorders visible categories in place and puts new ones where they were dropped', () => {
+  assert.deepEqual(mergeOrder(['a', 'b', 'c', 'd'], ['c', 'a']), ['c', 'b', 'a', 'd']);
+  assert.deepEqual(mergeOrder(['a', 'b', 'c'], ['b', 'x']), ['a', 'b', 'c', 'x']);
+  assert.deepEqual(mergeOrder([], ['q', 'p']), ['q', 'p']);
+  assert.deepEqual(mergeOrder(['a', 'b'], ['n', 'b']), ['a', 'n', 'b']);
 });
