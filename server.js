@@ -18,6 +18,9 @@ const personalSettings = createPersonalSettings(DATA);
 let queue = Promise.resolve();
 
 function save() {
+  // shortcut: one backup per day, never pruned (~55 KB each), delete old ones by hand
+  const backup = `${DB}.${new Date().toISOString().slice(0, 10)}.bak`;
+  if (!fs.existsSync(backup)) fs.copyFileSync(DB, backup);
   const tmp = `${DB}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(items, null, 2), 'utf8');
   fs.renameSync(tmp, DB);
@@ -72,6 +75,7 @@ function cleanItem(input, previous = {}) {
   const type = ['expense','income','transfer'].includes(input.type) ? input.type : 'expense';
   const date = validDate(input.date) ? input.date : '';
   const amount = Number(input.amount);
+  if (amount > 1e9) throw clientError('จำนวนเงินต้องไม่เกิน 1,000,000,000 บาท');
   return { ...previous, date, amount: Number.isFinite(amount) && amount > 0 ? Math.round(amount * 100) / 100 : null,
     type, category: String(input.category || '').trim().slice(0,80) || 'อื่น ๆ', payee: String(input.payee || '').slice(0,160),
     note: String(input.note || '').slice(0,300), needsReview: !date || !(amount > 0) || Boolean(input.needsReview) };
@@ -112,7 +116,7 @@ const server = http.createServer(async (req,res) => {
     const foreign = rejectForeignRequest(req);
     if (foreign) return json(res, 403, { error:foreign });
     const url = new URL(req.url, `http://localhost:${PORT}`);
-    if (req.method === 'GET' && url.pathname === '/api/items') return json(res, 200, items);
+    if (req.method === 'GET' && url.pathname === '/api/items') return json(res, 200, items.map(({ ocrText, ...item }) => item));
     if (req.method === 'GET' && url.pathname === '/api/settings') return json(res, 200, personalSettings.snapshot());
     const budgetMatch = url.pathname.match(/^\/api\/budgets\/([^/]+)$/);
     if (budgetMatch && req.method === 'PUT') {
@@ -137,9 +141,10 @@ const server = http.createServer(async (req,res) => {
     }
     const idMatch = url.pathname.match(/^\/api\/items\/([a-f0-9-]+)$/);
     if (idMatch && req.method === 'PATCH') {
+      const input = await readJson(req);
+      // หาตำแหน่งหลัง await เสมอ: ระหว่างรอ การนำเข้าสลิปอาจแทรกรายการและทำให้ตำแหน่งขยับ
       const index = items.findIndex(x => x.id === idMatch[1]);
       if (index < 0) return json(res,404,{error:'ไม่พบรายการ'});
-      const input = await readJson(req);
       const previous = items[index];
       const updated = clearStaleLearning(cleanItem({ ...previous, ...input, needsReview:false }, previous), previous);
       const classificationChanged = updated.category !== previous.category || updated.payee !== previous.payee || updated.type !== previous.type;

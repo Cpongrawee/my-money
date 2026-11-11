@@ -246,6 +246,9 @@ test('settings and learned categories remain isolated, persistent, and intention
     assert.equal(edited.reference, parsed.reference);
     const duplicate = await request('/api/import', 'POST', JSON.stringify(parsed), { 'Content-Type':'image/png', 'X-File-Name':'second.png' });
     assert.equal(duplicate.body.duplicate, true);
+    // รูปคนละไฟล์ (hash ต่าง) แต่เลขอ้างอิงและยอดเดียวกัน ต้องถูกกันซ้ำ
+    const sameReference = await request('/api/import', 'POST', JSON.stringify({ ...parsed, ocrText:'different bytes' }), { 'Content-Type':'image/png' });
+    assert.deepEqual(sameReference.body, { duplicate:true, reason:'reference' });
     const transfer = await request('/api/import', 'POST', JSON.stringify({ ...parsed, type:'transfer', category:'โอนบัญชีตัวเอง', reference:'TEST000000002' }), { 'Content-Type':'image/png' });
     assert.equal(transfer.body.item.category, 'โอนบัญชีตัวเอง');
     assert.equal(transfer.body.item.categorySource, undefined);
@@ -280,6 +283,11 @@ test('settings and learned categories remain isolated, persistent, and intention
     const leap = await createItem({ date:'2028-02-29' });
     assert.equal(leap.date, '2028-02-29');
     assert.equal(leap.needsReview, false);
+  });
+
+  await t.test('amounts above 1,000,000,000 are rejected and the list hides raw OCR text', async () => {
+    assert.equal((await request('/api/items', 'POST', { date:'2026-10-04', amount:1e22, type:'expense' })).status, 400);
+    assert.ok((await request('/api/items')).body.every(item => !('ocrText' in item)));
   });
 
   await t.test('requests from other sites or hosts cannot read or change data', async () => {

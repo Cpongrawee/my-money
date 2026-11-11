@@ -10,7 +10,7 @@ async function getWorker() {
       langPath: path.join(__dirname, 'models'),
       gzip: false,
       cacheMethod: 'none',
-    });
+    }).catch(error => { workerPromise = undefined; throw error; });
   }
   return workerPromise;
 }

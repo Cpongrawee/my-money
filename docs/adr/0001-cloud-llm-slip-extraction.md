@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: proposed
 ---
 
 # ใช้ LLM บนคลาวด์อ่านสลิป โดยมี Tesseract ในเครื่องเป็นทางสำรอง

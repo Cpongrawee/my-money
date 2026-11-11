@@ -93,9 +93,8 @@ function transactionRows(rows=filtered()) {
 }
 function render() {
   const rows=filtered().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.importedAt||'').localeCompare(a.importedAt||''));
-  const income=rows.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount||0),0);
-  const expense=rows.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount||0),0);
-  const net=income-expense, netText=money(net), figure=$('netAmount');
+  const {income,expense,net}=Finance.totals(rows);
+  const netText=money(net), figure=$('netAmount');
   figure.innerHTML=netText.replace(/[,.]/g,c=>`<i>${c}</i>`);
   figure.classList.toggle('negative',net<0);
   figure.style.setProperty('--n',(netText.length-(netText.match(/[,.]/g)||[]).length*.5).toFixed(1));
@@ -509,7 +508,7 @@ async function forgetRule(button) {
   catch(err){toast(err.message);button.disabled=false;}
 }
 $('deleteBtn').onclick=async()=>{if(!currentId||!confirm('ลบรายการนี้และรูปที่นำเข้า?'))return;try{await api(`/api/items/${currentId}`,{method:'DELETE'});$('itemDialog').close();await load();toast('ลบรายการแล้ว');}catch(e){toast(e.message);}};
-$('exportBtn').onclick=()=>{const headers=['วันที่','ประเภท','หมวดหมู่','จำนวนเงิน','ผู้รับ/ร้านค้า','บันทึก','ไฟล์ต้นฉบับ'];const vals=transactionRows().map(x=>[x.date,x.type,x.category,x.amount,x.payee,x.note,x.originalName]);const csv='\ufeff'+[headers,...vals].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='transactions.csv';a.click();URL.revokeObjectURL(url);};
+$('exportBtn').onclick=()=>{const headers=['วันที่','ประเภท','หมวดหมู่','จำนวนเงิน','ผู้รับ/ร้านค้า','บันทึก','ไฟล์ต้นฉบับ'];const vals=transactionRows().map(x=>[x.date,x.type,x.category,x.amount,x.payee,x.note,x.originalName]);const csv='\ufeff'+[headers,...vals].map(r=>r.map(v=>{const s=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';}).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='transactions.csv';a.click();URL.revokeObjectURL(url);};
 let dragDepth=0;window.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;$('dropOverlay').hidden=false;});window.addEventListener('dragleave',e=>{e.preventDefault();dragDepth--;if(dragDepth<=0){dragDepth=0;$('dropOverlay').hidden=true;}});window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;$('dropOverlay').hidden=true;importFiles(e.dataTransfer.files);});
 load().catch(e=>toast(`โหลดข้อมูลไม่สำเร็จ: ${e.message}`));
 

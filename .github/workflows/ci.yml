@@ -16,5 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
       - name: ความแม่นยำการอ่านสลิปต้องไม่ต่ำกว่าค่าตั้งต้น
         run: npm run eval -- --check
